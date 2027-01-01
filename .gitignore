@@ -1,0 +1,15 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# Node / Frontend
+/frontend/node_modules/
+/frontend/dist/
+npm-debug.log*
+
+# OS / Editor / Env
+.DS_Store
+Thumbs.db
+.env
+.env.local
+*.log

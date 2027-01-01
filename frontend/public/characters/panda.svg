@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <rect width="320" height="320" fill="#ffffff"/>
+  <g stroke="#1b1920" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M82 282c0-46 34-68 78-68s78 22 78 68z" fill="#2d2936"/>
+    <ellipse cx="160" cy="256" rx="44" ry="30" fill="#ffffff" stroke="none"/>
+    <!-- Ears -->
+    <circle cx="96" cy="90" r="28" fill="#2d2936"/>
+    <circle cx="224" cy="90" r="28" fill="#2d2936"/>
+    <!-- Head -->
+    <ellipse cx="160" cy="154" rx="78" ry="66" fill="#ffffff"/>
+    <!-- Eye patches -->
+    <ellipse cx="128" cy="150" rx="22" ry="26" transform="rotate(-14 128 150)" fill="#2d2936"/>
+    <ellipse cx="192" cy="150" rx="22" ry="26" transform="rotate(14 192 150)" fill="#2d2936"/>
+    <circle cx="130" cy="148" r="7" fill="#ffffff" stroke="none"/>
+    <circle cx="190" cy="148" r="7" fill="#ffffff" stroke="none"/>
+    <ellipse cx="110" cy="176" rx="12" ry="6.5" fill="#ffb3c1" stroke="none"/>
+    <ellipse cx="210" cy="176" rx="12" ry="6.5" fill="#ffb3c1" stroke="none"/>
+    <ellipse cx="160" cy="168" rx="9" ry="6" fill="#1b1920"/>
+    <path d="M148 182c6 7 18 7 24 0" fill="none" stroke-width="6"/>
+    <!-- Bamboo -->
+    <path d="M236 168v90" stroke="#7fd8a6" stroke-width="14"/>
+    <path d="M236 168v90" stroke="#1b1920" stroke-width="6"/>
+    <circle cx="224" cy="236" r="14" fill="#ffffff"/>
+  </g>
+</svg>

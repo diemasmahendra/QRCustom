@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <rect width="320" height="320" fill="#ffffff"/>
+  <g stroke="#1b1920" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Wings -->
+    <path d="M96 154c-34-24-58-12-62 12 18 4 24 18 22 30 16-4 28 2 40 12" fill="#a483ff"/>
+    <path d="M224 154c34-24 58-12 62 12-18 4-24 18-22 30-16-4-28 2-40 12" fill="#a483ff"/>
+    <!-- Ears -->
+    <polygon points="106,120 96,68 142,102" fill="#8b69e6"/>
+    <polygon points="214,120 224,68 178,102" fill="#8b69e6"/>
+    <!-- Body -->
+    <ellipse cx="160" cy="168" rx="68" ry="64" fill="#9b7bf2"/>
+    <circle cx="136" cy="162" r="8" fill="#1b1920"/>
+    <circle cx="139" cy="158" r="3" fill="#fff" stroke="none"/>
+    <circle cx="184" cy="162" r="8" fill="#1b1920"/>
+    <circle cx="187" cy="158" r="3" fill="#fff" stroke="none"/>
+    <ellipse cx="118" cy="178" rx="10" ry="5.5" fill="#ffb3c1" stroke="none"/>
+    <ellipse cx="202" cy="178" rx="10" ry="5.5" fill="#ffb3c1" stroke="none"/>
+    <path d="M148 182c6 6 18 6 24 0" fill="none" stroke-width="5.5"/>
+  </g>
+</svg>

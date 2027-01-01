@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <rect width="320" height="320" fill="#ffffff"/>
+  <g stroke="#1b1920" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Shuttlecock -->
+    <polygon points="104,74 216,74 196,176 124,176" fill="#ffffff"/>
+    <path d="M140 74l6 102M180 74l-6 102" stroke-width="5"/>
+    <path d="M122 176c0 42 16 68 38 68s38-26 38-68z" fill="#7fd8a6"/>
+    <circle cx="140" cy="198" r="7" fill="#1b1920"/>
+    <circle cx="180" cy="198" r="7" fill="#1b1920"/>
+    <path d="M150 214c5 6 15 6 20 0" fill="none" stroke-width="5.5"/>
+  </g>
+</svg>

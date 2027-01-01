@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <rect width="320" height="320" fill="#ffffff"/>
+  <g stroke="#1b1920" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Odango buns -->
+    <circle cx="94" cy="96" r="28" fill="#3b3648"/>
+    <circle cx="226" cy="96" r="28" fill="#3b3648"/>
+    <circle cx="104" cy="112" r="10" fill="#ff758f"/>
+    <circle cx="216" cy="112" r="10" fill="#ff758f"/>
+    <path d="M84 282c0-46 32-66 76-66s76 20 76 66z" fill="#ff85a1"/>
+    <ellipse cx="160" cy="154" rx="68" ry="60" fill="#ffe1cf"/>
+    <path d="M92 142c6-42 36-62 68-62s62 20 68 62c-18-14-38-18-68-18s-50 4-68 18z" fill="#3b3648"/>
+    <!-- Wink -->
+    <circle cx="134" cy="158" r="8" fill="#1b1920"/>
+    <circle cx="137" cy="154" r="3" fill="#fff" stroke="none"/>
+    <path d="M174 158c6-7 16-7 22 0" fill="none" stroke-width="6"/>
+    <ellipse cx="116" cy="176" rx="10" ry="5.5" fill="#ffb3c1" stroke="none"/>
+    <ellipse cx="204" cy="176" rx="10" ry="5.5" fill="#ffb3c1" stroke="none"/>
+    <path d="M148 180c6 7 18 7 24 0" fill="none" stroke-width="5.5"/>
+  </g>
+</svg>

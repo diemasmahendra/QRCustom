@@ -1,0 +1,564 @@
+use crate::art::{generate_art_qr, ArtQr};
+use crate::qr::EcLevel;
+use crate::QrCoreError;
+use serde::{Deserialize, Serialize};
+use std::fmt::Write;
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum RenderModuleStyle {
+    #[default]
+    Doodle,
+    Marker,
+    Icons,
+    Emote,
+    Dots,
+    Classic,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RenderOptions {
+    #[serde(default = "default_ink")]
+    pub ink: String,
+    #[serde(default = "default_paper")]
+    pub paper: String,
+    #[serde(default)]
+    pub style: RenderModuleStyle,
+    #[serde(default = "default_true")]
+    pub doodles: bool,
+    #[serde(default = "default_seed")]
+    pub seed: u32,
+    #[serde(default = "default_size")]
+    pub size: u32,
+    #[serde(default)]
+    pub ec_level: EcLevel,
+    #[serde(default)]
+    pub hand_text: Option<String>,
+    #[serde(default)]
+    pub character_id: Option<String>,
+    #[serde(skip)]
+    pub character_data_uri: Option<String>,
+}
+
+fn default_ink() -> String {
+    "#1b1920".to_string()
+}
+
+fn default_paper() -> String {
+    "#ffffff".to_string()
+}
+
+fn default_true() -> bool {
+    true
+}
+
+fn default_seed() -> u32 {
+    42
+}
+
+fn default_size() -> u32 {
+    720
+}
+
+impl Default for RenderOptions {
+    fn default() -> Self {
+        Self {
+            ink: default_ink(),
+            paper: default_paper(),
+            style: RenderModuleStyle::default(),
+            doodles: true,
+            seed: default_seed(),
+            size: default_size(),
+            ec_level: EcLevel::Q,
+            hand_text: None,
+            character_id: None,
+            character_data_uri: None,
+        }
+    }
+}
+
+fn sanitize_hex(hex: &str, fallback: &str) -> String {
+    let trimmed = hex.trim();
+    let valid = trimmed.starts_with('#')
+        && (trimmed.len() == 4 || trimmed.len() == 7 || trimmed.len() == 9)
+        && trimmed[1..].chars().all(|c| c.is_ascii_hexdigit());
+    if valid {
+        trimmed.to_string()
+    } else {
+        fallback.to_string()
+    }
+}
+
+fn ec_to_u8(ec: EcLevel) -> u8 {
+    match ec {
+        EcLevel::L => 1,
+        EcLevel::M => 2,
+        EcLevel::Q => 3,
+        EcLevel::H => 4,
+    }
+}
+
+fn hash2d(x: usize, y: usize, seed: u32) -> u32 {
+    let mut h = seed ^ (x as u32).wrapping_mul(374761393) ^ (y as u32).wrapping_mul(668265263);
+    h = (h ^ (h >> 13)).wrapping_mul(1274126177);
+    h ^ (h >> 16)
+}
+
+fn is_in_finder(x: usize, y: usize, n: usize) -> bool {
+    (x < 7 && y < 7) || (x >= n.saturating_sub(7) && y < 7) || (x < 7 && y >= n.saturating_sub(7))
+}
+
+fn draw_finder_svg(out: &mut String, fx: f64, fy: f64, ink: &str, paper: &str, classic: bool) {
+    if classic {
+        let _ = writeln!(
+            out,
+            r#"<rect x="{fx:.2}" y="{fy:.2}" width="7" height="7" fill="{ink}"/>"#
+        );
+        let _ = writeln!(
+            out,
+            r#"<rect x="{:.2}" y="{:.2}" width="5" height="5" fill="{paper}"/>"#,
+            fx + 1.0,
+            fy + 1.0
+        );
+        let _ = writeln!(
+            out,
+            r#"<rect x="{:.2}" y="{:.2}" width="3" height="3" fill="{ink}"/>"#,
+            fx + 2.0,
+            fy + 2.0
+        );
+    } else {
+        let _ = writeln!(
+            out,
+            r#"<rect x="{fx:.2}" y="{fy:.2}" width="7" height="7" rx="1.65" fill="{ink}"/>"#
+        );
+        let _ = writeln!(
+            out,
+            r#"<rect x="{:.2}" y="{:.2}" width="5" height="5" rx="1.05" fill="{paper}"/>"#,
+            fx + 1.0,
+            fy + 1.0
+        );
+        let _ = writeln!(
+            out,
+            r#"<rect x="{:.2}" y="{:.2}" width="3" height="3" rx="0.72" fill="{ink}"/>"#,
+            fx + 2.0,
+            fy + 2.0
+        );
+    }
+}
+
+/// Vector stroke segments in a normalized 4x6 cell (x: 0..4, y: 0..6) for fontless SVG/PNG captions.
+fn glyph_strokes(ch: char) -> &'static [&'static [(f64, f64)]] {
+    match ch.to_ascii_uppercase() {
+        'A' => &[&[(0.0, 6.0), (2.0, 0.0), (4.0, 6.0)], &[(0.7, 3.8), (3.3, 3.8)]],
+        'B' => &[&[(0.0, 6.0), (0.0, 0.0), (2.8, 0.0), (3.6, 1.0), (3.6, 2.0), (2.6, 2.8), (0.0, 2.8)], &[(2.6, 2.8), (3.8, 3.7), (3.8, 5.0), (2.8, 6.0), (0.0, 6.0)]],
+        'C' => &[&[(3.8, 1.0), (2.8, 0.0), (1.0, 0.0), (0.0, 1.2), (0.0, 4.8), (1.0, 6.0), (2.8, 6.0), (3.8, 5.0)]],
+        'D' => &[&[(0.0, 0.0), (0.0, 6.0), (2.5, 6.0), (3.8, 4.5), (3.8, 1.5), (2.5, 0.0), (0.0, 0.0)]],
+        'E' => &[&[(3.8, 0.0), (0.0, 0.0), (0.0, 6.0), (3.8, 6.0)], &[(0.0, 2.9), (3.0, 2.9)]],
+        'F' => &[&[(3.8, 0.0), (0.0, 0.0), (0.0, 6.0)], &[(0.0, 2.9), (3.0, 2.9)]],
+        'G' => &[&[(3.8, 1.0), (2.8, 0.0), (1.0, 0.0), (0.0, 1.2), (0.0, 4.8), (1.0, 6.0), (3.0, 6.0), (3.8, 4.8), (3.8, 3.2), (2.2, 3.2)]],
+        'H' => &[&[(0.0, 0.0), (0.0, 6.0)], &[(3.8, 0.0), (3.8, 6.0)], &[(0.0, 3.0), (3.8, 3.0)]],
+        'I' => &[&[(0.8, 0.0), (3.2, 0.0)], &[(2.0, 0.0), (2.0, 6.0)], &[(0.8, 6.0), (3.2, 6.0)]],
+        'J' => &[&[(3.4, 0.0), (3.4, 4.6), (2.4, 6.0), (1.0, 6.0), (0.2, 4.8)]],
+        'K' => &[&[(0.0, 0.0), (0.0, 6.0)], &[(3.6, 0.0), (0.2, 3.2), (3.8, 6.0)]],
+        'L' => &[&[(0.2, 0.0), (0.2, 6.0), (3.8, 6.0)]],
+        'M' => &[&[(0.0, 6.0), (0.0, 0.0), (2.0, 3.2), (4.0, 0.0), (4.0, 6.0)]],
+        'N' => &[&[(0.0, 6.0), (0.0, 0.0), (3.8, 6.0), (3.8, 0.0)]],
+        'O' => &[&[(1.2, 0.0), (2.8, 0.0), (3.8, 1.2), (3.8, 4.8), (2.8, 6.0), (1.2, 6.0), (0.2, 4.8), (0.2, 1.2), (1.2, 0.0)]],
+        'P' => &[&[(0.0, 6.0), (0.0, 0.0), (2.8, 0.0), (3.8, 1.0), (3.8, 2.2), (2.8, 3.2), (0.0, 3.2)]],
+        'Q' => &[&[(1.2, 0.0), (2.8, 0.0), (3.8, 1.2), (3.8, 4.8), (2.8, 6.0), (1.2, 6.0), (0.2, 4.8), (0.2, 1.2), (1.2, 0.0)], &[(2.4, 4.4), (4.0, 6.2)]],
+        'R' => &[&[(0.0, 6.0), (0.0, 0.0), (2.8, 0.0), (3.8, 1.0), (3.8, 2.1), (2.8, 3.0), (0.0, 3.0)], &[(2.0, 3.0), (3.8, 6.0)]],
+        'S' => &[&[(3.6, 0.9), (2.8, 0.0), (1.0, 0.0), (0.2, 0.9), (0.2, 2.1), (3.6, 3.7), (3.6, 5.0), (2.6, 6.0), (0.9, 6.0), (0.1, 5.0)]],
+        'T' => &[&[(0.0, 0.0), (4.0, 0.0)], &[(2.0, 0.0), (2.0, 6.0)]],
+        'U' => &[&[(0.2, 0.0), (0.2, 4.8), (1.2, 6.0), (2.8, 6.0), (3.8, 4.8), (3.8, 0.0)]],
+        'V' => &[&[(0.0, 0.0), (2.0, 6.0), (4.0, 0.0)]],
+        'W' => &[&[(0.0, 0.0), (1.0, 6.0), (2.0, 2.6), (3.0, 6.0), (4.0, 0.0)]],
+        'X' => &[&[(0.0, 0.0), (3.8, 6.0)], &[(3.8, 0.0), (0.0, 6.0)]],
+        'Y' => &[&[(0.0, 0.0), (2.0, 3.0), (4.0, 0.0)], &[(2.0, 3.0), (2.0, 6.0)]],
+        'Z' => &[&[(0.0, 0.0), (3.8, 0.0), (0.0, 6.0), (3.8, 6.0)]],
+        '0' => &[&[(1.2, 0.0), (2.8, 0.0), (3.8, 1.2), (3.8, 4.8), (2.8, 6.0), (1.2, 6.0), (0.2, 4.8), (0.2, 1.2), (1.2, 0.0)], &[(0.8, 4.8), (3.2, 1.2)]],
+        '1' => &[&[(1.0, 1.2), (2.2, 0.0), (2.2, 6.0)], &[(1.0, 6.0), (3.4, 6.0)]],
+        '2' => &[&[(0.2, 1.2), (1.2, 0.0), (2.8, 0.0), (3.8, 1.2), (3.8, 2.2), (0.2, 6.0), (3.8, 6.0)]],
+        '3' => &[&[(0.2, 0.8), (1.2, 0.0), (2.8, 0.0), (3.8, 1.1), (3.8, 2.1), (2.4, 2.9), (1.4, 2.9)], &[(2.4, 2.9), (3.8, 3.8), (3.8, 4.9), (2.8, 6.0), (1.2, 6.0), (0.2, 5.1)]],
+        '4' => &[&[(3.0, 6.0), (3.0, 0.0), (0.0, 4.0), (3.8, 4.0)]],
+        '5' => &[&[(3.6, 0.0), (0.4, 0.0), (0.2, 2.6), (2.8, 2.6), (3.8, 3.6), (3.8, 5.0), (2.8, 6.0), (0.8, 6.0), (0.2, 5.2)]],
+        '6' => &[&[(3.4, 0.6), (2.4, 0.0), (1.2, 0.0), (0.2, 1.4), (0.2, 4.8), (1.2, 6.0), (2.8, 6.0), (3.8, 4.8), (3.8, 3.6), (2.8, 2.8), (0.2, 2.8)]],
+        '7' => &[&[(0.0, 0.0), (3.8, 0.0), (1.4, 6.0)]],
+        '8' => &[&[(1.2, 2.8), (0.3, 2.0), (0.3, 0.9), (1.2, 0.0), (2.8, 0.0), (3.7, 0.9), (3.7, 2.0), (2.8, 2.8), (1.2, 2.8), (0.2, 3.8), (0.2, 5.0), (1.2, 6.0), (2.8, 6.0), (3.8, 5.0), (3.8, 3.8), (2.8, 2.8)]],
+        '9' => &[&[(3.8, 3.2), (1.2, 3.2), (0.2, 2.2), (0.2, 1.0), (1.2, 0.0), (2.8, 0.0), (3.8, 1.2), (3.8, 4.8), (2.8, 6.0), (1.0, 6.0)]],
+        '!' => &[&[(2.0, 0.0), (2.0, 3.8)], &[(2.0, 5.4), (2.0, 5.8)]],
+        '?' => &[&[(0.4, 1.2), (1.2, 0.0), (2.8, 0.0), (3.6, 1.0), (3.6, 2.1), (2.0, 3.2), (2.0, 4.0)], &[(2.0, 5.4), (2.0, 5.8)]],
+        '.' => &[&[(1.8, 5.5), (2.2, 5.5)]],
+        ',' => &[&[(2.2, 5.2), (1.5, 6.4)]],
+        ':' => &[&[(2.0, 1.8), (2.0, 2.2)], &[(2.0, 4.8), (2.0, 5.2)]],
+        '-' => &[&[(0.6, 3.0), (3.4, 3.0)]],
+        '+' => &[&[(0.6, 3.0), (3.4, 3.0)], &[(2.0, 1.6), (2.0, 4.4)]],
+        '/' => &[&[(0.4, 5.8), (3.6, 0.2)]],
+        '@' => &[&[(3.0, 3.4), (2.8, 2.0), (1.4, 2.0), (1.2, 3.6), (2.6, 3.8), (3.6, 3.2), (3.8, 1.2), (2.4, 0.2), (0.8, 0.8), (0.2, 2.8), (0.8, 5.0), (2.8, 5.6)]],
+        _ => &[],
+    }
+}
+
+fn draw_vector_caption_svg(out: &mut String, text: &str, total_w: f64, y_top: f64, ink: &str) {
+    let clean: String = text.trim().chars().take(26).collect();
+    if clean.is_empty() {
+        return;
+    }
+    let char_count = clean.chars().count() as f64;
+    let scale = ((total_w - 6.0) / (char_count * 5.4)).clamp(0.24, 0.44);
+    let adv = 5.4 * scale;
+    let text_w = char_count * adv - 1.4 * scale;
+    let start_x = (total_w - text_w) * 0.5;
+    let start_y = y_top + 0.5;
+
+    let mut d = String::new();
+    for (idx, ch) in clean.chars().enumerate() {
+        let ox = start_x + idx as f64 * adv;
+        for stroke in glyph_strokes(ch) {
+            for (si, &(gx, gy)) in stroke.iter().enumerate() {
+                let px = ox + gx * scale;
+                let py = start_y + gy * scale;
+                let cmd = if si == 0 { 'M' } else { 'L' };
+                let _ = write!(d, "{cmd}{px:.2} {py:.2} ");
+            }
+        }
+    }
+    if !d.is_empty() {
+        let sw = (0.85 * scale).max(0.24);
+        let _ = writeln!(
+            out,
+            r#"<path d="{d}" fill="none" stroke="{ink}" stroke-width="{sw:.2}" stroke-linecap="round" stroke-linejoin="round"/>"#
+        );
+    }
+}
+
+fn box_hits_function_mask(art: &ArtQr, bx: f64, by: f64, bw: f64, bh: f64) -> bool {
+    let n = art.size;
+    let x0 = (bx - 0.35).floor().max(0.0) as usize;
+    let y0 = (by - 0.35).floor().max(0.0) as usize;
+    let x1 = (bx + bw + 0.35).ceil().min(n as f64) as usize;
+    let y1 = (by + bh + 0.35).ceil().min(n as f64) as usize;
+    for y in y0..y1 {
+        for x in x0..x1 {
+            if is_in_finder(x, y, n) || art.function_mask[y * n + x] != 0 {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// Adaptive non-overlapping character sticker placement matching QRmaker's web studio.
+fn compute_char_box(art: &ArtQr) -> Option<(f64, f64, f64, f64)> {
+    let n = art.size as f64;
+    let desired = (n * 0.34).min(18.0).max(5.5);
+    let min_side = (n * 0.16).max(4.5);
+    let candidates = [
+        (n * 0.50, n - 0.5),
+        (n * 0.50, n * 0.84),
+        (n * 0.50, n * 0.72),
+        (n * 0.34, n - 0.5),
+        (n * 0.66, n - 0.5),
+        (n * 0.34, n * 0.78),
+        (n * 0.66, n * 0.78),
+    ];
+
+    let mut best: Option<(f64, f64, f64, f64)> = None;
+    let mut best_score = -1.0_f64;
+
+    for &(cx, bottom_y) in &candidates {
+        let mut lo = min_side;
+        let mut hi = desired;
+        let mut fit = 0.0_f64;
+        for _ in 0..10 {
+            let mid = (lo + hi) * 0.5;
+            let x = (cx - mid * 0.5).max(0.5).min(n - mid - 0.5);
+            let y = (bottom_y - mid).max(8.2).min(n - mid - 0.4);
+            if !box_hits_function_mask(art, x, y, mid, mid) {
+                fit = mid;
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        if fit > 0.0 {
+            let center_bonus = 1.0 - ((cx - n * 0.5).abs() / n) * 0.15;
+            let score = fit * center_bonus;
+            if score > best_score {
+                best_score = score;
+                let x = (cx - fit * 0.5).max(0.5).min(n - fit - 0.5);
+                let y = (bottom_y - fit).max(8.2).min(n - fit - 0.4);
+                best = Some((x, y, fit, fit));
+            }
+        }
+    }
+    best
+}
+
+/// Renders a scannable, styled QR code SVG using `generate_art_qr`.
+pub fn render_art_qr_svg(
+    data: &str,
+    opts: &RenderOptions,
+) -> Result<(String, ArtQr), QrCoreError> {
+    let art = generate_art_qr(data, ec_to_u8(opts.ec_level))?;
+    let n = art.size;
+    let quiet = 4usize;
+    let total = (n + quiet * 2) as f64;
+    let caption = opts.hand_text.as_deref().map(str::trim).filter(|s| !s.is_empty());
+    let extra_h = if caption.is_some() { 3.8 } else { 0.0 };
+    let total_h = total + extra_h;
+    let px_w = opts.size.clamp(200, 2048);
+    let px_h = ((px_w as f64) * (total_h / total)).round() as u32;
+
+    let ink = sanitize_hex(&opts.ink, "#1b1920");
+    let paper = sanitize_hex(&opts.paper, "#ffffff");
+
+    let mut out = String::with_capacity(16384);
+    let _ = writeln!(
+        out,
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{px_w}" height="{px_h}" viewBox="0 0 {total:.1} {total_h:.1}" shape-rendering="geometricPrecision">"##
+    );
+    let _ = writeln!(
+        out,
+        r#"<rect x="0" y="0" width="{total:.1}" height="{total_h:.1}" fill="{paper}"/>"#
+    );
+
+    let classic = opts.style == RenderModuleStyle::Classic;
+    let q = quiet as f64;
+    let char_box = if opts.character_data_uri.is_some() {
+        compute_char_box(&art)
+    } else {
+        None
+    };
+
+    // 3 Finder patterns
+    draw_finder_svg(&mut out, q, q, &ink, &paper, classic);
+    draw_finder_svg(&mut out, q + (n - 7) as f64, q, &ink, &paper, classic);
+    draw_finder_svg(&mut out, q, q + (n - 7) as f64, &ink, &paper, classic);
+
+    // Data & other modules
+    for y in 0..n {
+        for x in 0..n {
+            if is_in_finder(x, y, n) {
+                continue;
+            }
+            if let Some((bx, by, bw, bh)) = char_box {
+                let fx = x as f64 + 0.5;
+                let fy = y as f64 + 0.5;
+                if fx >= bx - 0.25 && fx <= bx + bw + 0.25 && fy >= by - 0.25 && fy <= by + bh + 0.25 {
+                    continue;
+                }
+            }
+            let idx = y * n + x;
+            let dark = art.modules[idx] != 0;
+            let cx = q + x as f64 + 0.5;
+            let cy = q + y as f64 + 0.5;
+            let h = hash2d(x, y, opts.seed);
+
+            if !dark {
+                // Safe background doodle sparkles in padding/empty spots when enabled
+                if opts.doodles && !classic && art.function_mask[idx] == 0 {
+                    let cw = art.codeword_map[idx];
+                    let is_padding = cw >= 0 && art.codeword_kind.get(cw as usize).copied() == Some(1);
+                    if is_padding && (h % 29 == 0) {
+                        let _ = writeln!(
+                            out,
+                            r#"<circle cx="{cx:.2}" cy="{cy:.2}" r="0.11" fill="{ink}" opacity="0.22"/>"#
+                        );
+                    }
+                }
+                continue;
+            }
+
+            // Function modules (timing, alignment, format) stay high-contrast & solid
+            if art.function_mask[idx] != 0 && !classic {
+                let rx = q + x as f64 + 0.06;
+                let ry = q + y as f64 + 0.06;
+                let _ = writeln!(
+                    out,
+                    r#"<rect x="{rx:.2}" y="{ry:.2}" width="0.88" height="0.88" rx="0.22" fill="{ink}"/>"#
+                );
+                continue;
+            }
+
+            match opts.style {
+                RenderModuleStyle::Classic => {
+                    let rx = q + x as f64;
+                    let ry = q + y as f64;
+                    let _ = writeln!(
+                        out,
+                        r#"<rect x="{rx:.2}" y="{ry:.2}" width="1" height="1" fill="{ink}"/>"#
+                    );
+                }
+                RenderModuleStyle::Dots => {
+                    let r = 0.42;
+                    let _ = writeln!(
+                        out,
+                        r#"<circle cx="{cx:.2}" cy="{cy:.2}" r="{r:.2}" fill="{ink}"/>"#
+                    );
+                }
+                RenderModuleStyle::Marker => {
+                    let right_dark = x + 1 < n && !is_in_finder(x + 1, y, n) && art.modules[y * n + x + 1] != 0;
+                    let down_dark = y + 1 < n && !is_in_finder(x, y + 1, n) && art.modules[(y + 1) * n + x] != 0;
+                    let rx = q + x as f64 + 0.08;
+                    let ry = q + y as f64 + 0.08;
+                    let _ = writeln!(
+                        out,
+                        r#"<rect x="{rx:.2}" y="{ry:.2}" width="0.84" height="0.84" rx="0.32" fill="{ink}"/>"#
+                    );
+                    if right_dark {
+                        let _ = writeln!(
+                            out,
+                            r#"<rect x="{:.2}" y="{:.2}" width="0.56" height="0.68" fill="{ink}"/>"#,
+                            q + x as f64 + 0.72,
+                            q + y as f64 + 0.16
+                        );
+                    }
+                    if down_dark {
+                        let _ = writeln!(
+                            out,
+                            r#"<rect x="{:.2}" y="{:.2}" width="0.68" height="0.56" fill="{ink}"/>"#,
+                            q + x as f64 + 0.16,
+                            q + y as f64 + 0.72
+                        );
+                    }
+                }
+                RenderModuleStyle::Doodle => {
+                    let jitter_x = ((h & 0xF) as f64 / 15.0 - 0.5) * 0.10;
+                    let jitter_y = (((h >> 4) & 0xF) as f64 / 15.0 - 0.5) * 0.10;
+                    let rot = (((h >> 8) & 0xF) as f64 / 15.0 - 0.5) * 16.0;
+                    let shape = (h >> 12) % 3;
+                    if shape == 0 {
+                        let _ = writeln!(
+                            out,
+                            r#"<circle cx="{:.2}" cy="{:.2}" r="0.41" fill="{ink}"/>"#,
+                            cx + jitter_x,
+                            cy + jitter_y
+                        );
+                    } else {
+                        let rx = q + x as f64 + 0.10 + jitter_x;
+                        let ry = q + y as f64 + 0.10 + jitter_y;
+                        let _ = writeln!(
+                            out,
+                            r#"<rect x="{rx:.2}" y="{ry:.2}" width="0.80" height="0.80" rx="0.26" fill="{ink}" transform="rotate({rot:.1} {cx:.2} {cy:.2})"/>"#
+                        );
+                    }
+                }
+                RenderModuleStyle::Icons => {
+                    let kind = h % 3;
+                    if kind == 0 {
+                        // 4-point sparkle
+                        let _ = writeln!(
+                            out,
+                            r#"<path d="M {cx:.2} {:.2} L {:.2} {:.2} L {:.2} {cy:.2} L {:.2} {:.2} L {cx:.2} {:.2} L {:.2} {:.2} L {:.2} {cy:.2} L {:.2} {:.2} Z" fill="{ink}"/>"#,
+                            cy - 0.46,
+                            cx + 0.16, cy - 0.16,
+                            cx + 0.46,
+                            cx + 0.16, cy + 0.16,
+                            cy + 0.46,
+                            cx - 0.16, cy + 0.16,
+                            cx - 0.46,
+                            cx - 0.16, cy - 0.16,
+                        );
+                    } else if kind == 1 {
+                        // Diamond
+                        let _ = writeln!(
+                            out,
+                            r#"<polygon points="{cx:.2},{:.2} {:.2},{cy:.2} {cx:.2},{:.2} {:.2},{cy:.2}" fill="{ink}"/>"#,
+                            cy - 0.44,
+                            cx + 0.44,
+                            cy + 0.44,
+                            cx - 0.44
+                        );
+                    } else {
+                        // Rounded square
+                        let _ = writeln!(
+                            out,
+                            r#"<rect x="{:.2}" y="{:.2}" width="0.80" height="0.80" rx="0.24" fill="{ink}"/>"#,
+                            cx - 0.40,
+                            cy - 0.40
+                        );
+                    }
+                }
+                RenderModuleStyle::Emote => {
+                    if h % 5 == 0 {
+                        // Cute mini face dot
+                        let _ = writeln!(
+                            out,
+                            r#"<circle cx="{cx:.2}" cy="{cy:.2}" r="0.44" fill="{ink}"/>"#
+                        );
+                        let _ = writeln!(
+                            out,
+                            r#"<circle cx="{:.2}" cy="{:.2}" r="0.08" fill="{paper}"/>"#,
+                            cx - 0.14,
+                            cy - 0.08
+                        );
+                        let _ = writeln!(
+                            out,
+                            r#"<circle cx="{:.2}" cy="{:.2}" r="0.08" fill="{paper}"/>"#,
+                            cx + 0.14,
+                            cy - 0.08
+                        );
+                    } else {
+                        let _ = writeln!(
+                            out,
+                            r#"<circle cx="{cx:.2}" cy="{cy:.2}" r="0.41" fill="{ink}"/>"#
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    if let (Some(uri), Some((bx, by, bw, bh))) = (opts.character_data_uri.as_deref(), char_box) {
+        let gx = q + bx;
+        let gy = q + by;
+        let _ = writeln!(
+            out,
+            r#"<rect x="{:.2}" y="{:.2}" width="{:.2}" height="{:.2}" rx="1.15" fill="{paper}"/>"#,
+            gx - 0.2,
+            gy - 0.2,
+            bw + 0.4,
+            bh + 0.4
+        );
+        let _ = writeln!(
+            out,
+            r#"<image x="{gx:.2}" y="{gy:.2}" width="{bw:.2}" height="{bh:.2}" href="{uri}" preserveAspectRatio="xMidYMid meet"/>"#
+        );
+    }
+
+    if let Some(text) = caption {
+        draw_vector_caption_svg(&mut out, text, total, total - 1.2, &ink);
+    }
+
+    let _ = writeln!(out, "</svg>");
+    Ok((out, art))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn renders_all_styles_as_valid_svg() {
+        let styles = [
+            RenderModuleStyle::Doodle,
+            RenderModuleStyle::Marker,
+            RenderModuleStyle::Icons,
+            RenderModuleStyle::Emote,
+            RenderModuleStyle::Dots,
+            RenderModuleStyle::Classic,
+        ];
+        for style in styles {
+            let opts = RenderOptions {
+                style,
+                hand_text: Some("BAYAR DI SINI!".to_string()),
+                ..Default::default()
+            };
+            let (svg, art) = render_art_qr_svg("https://example.com/", &opts).unwrap();
+            assert!(svg.starts_with("<svg "));
+            assert!(svg.contains("<path d="));
+            assert!(svg.ends_with("</svg>\n"));
+            assert!(art.size >= 21);
+        }
+    }
+}

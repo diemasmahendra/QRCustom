@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <rect width="320" height="320" fill="#ffffff"/>
+  <g stroke="#1b1920" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Sparkles -->
+    <path d="M84 82l4 12 12 4-12 4-4 12-4-12-12-4 12-4z" fill="#ffda66" stroke-width="5"/>
+    <path d="M240 224l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#c7afff" stroke-width="5"/>
+    <!-- Back ring -->
+    <ellipse cx="160" cy="164" rx="126" ry="34" transform="rotate(-18 160 164)" fill="none" stroke="#1b1920" stroke-width="26"/>
+    <ellipse cx="160" cy="164" rx="126" ry="34" transform="rotate(-18 160 164)" fill="none" stroke="#9be7c4" stroke-width="12"/>
+    <!-- Planet body -->
+    <circle cx="160" cy="160" r="76" fill="#d3bdff"/>
+    <path d="M98 118c34-18 86-22 124-8" fill="none" stroke="#ece2ff" stroke-width="14"/>
+    <path d="M108 206c30 12 72 10 104-6" fill="none" stroke="#b99aff" stroke-width="12"/>
+    <!-- Front ring arc -->
+    <path d="M40 202c28 24 88 22 140 5s96-46 100-74" fill="none" stroke="#1b1920" stroke-width="26"/>
+    <path d="M40 202c28 24 88 22 140 5s96-46 100-74" fill="none" stroke="#ffc8a2" stroke-width="12"/>
+    <!-- Face -->
+    <ellipse cx="136" cy="150" rx="8" ry="10" fill="#1b1920"/>
+    <circle cx="139" cy="146" r="3" fill="#fff" stroke="none"/>
+    <ellipse cx="182" cy="142" rx="8" ry="10" fill="#1b1920"/>
+    <circle cx="185" cy="138" r="3" fill="#fff" stroke="none"/>
+    <ellipse cx="118" cy="166" rx="11" ry="6" fill="#ff9eb5" stroke="none"/>
+    <ellipse cx="202" cy="154" rx="11" ry="6" fill="#ff9eb5" stroke="none"/>
+    <path d="M150 164c6 7 16 6 22-2" fill="none" stroke-width="6"/>
+  </g>
+</svg>

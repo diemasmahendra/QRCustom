@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <rect width="320" height="320" fill="#ffffff"/>
+  <g stroke="#1b1920" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="160" cy="158" rx="84" ry="78" fill="#5c4033"/>
+    <path d="M84 282c0-46 32-66 76-66s76 20 76 66z" fill="#c7afff"/>
+    <ellipse cx="160" cy="154" rx="68" ry="58" fill="#f7cfb8"/>
+    <path d="M92 142c8-42 36-62 68-62s60 20 68 62c-22-14-44-18-68-18s-46 4-68 18z" fill="#5c4033"/>
+    <!-- Jasmine flower hairclip -->
+    <circle cx="212" cy="112" r="14" fill="#ffffff"/>
+    <circle cx="212" cy="112" r="5" fill="#ffda66" stroke="none"/>
+    <circle cx="134" cy="158" r="7.5" fill="#1b1920"/>
+    <circle cx="137" cy="154" r="2.8" fill="#fff" stroke="none"/>
+    <circle cx="186" cy="158" r="7.5" fill="#1b1920"/>
+    <circle cx="189" cy="154" r="2.8" fill="#fff" stroke="none"/>
+    <ellipse cx="116" cy="176" rx="10" ry="5.5" fill="#ffb3c1" stroke="none"/>
+    <ellipse cx="204" cy="176" rx="10" ry="5.5" fill="#ffb3c1" stroke="none"/>
+    <path d="M148 180c6 7 18 7 24 0" fill="none" stroke-width="5.5"/>
+  </g>
+</svg>

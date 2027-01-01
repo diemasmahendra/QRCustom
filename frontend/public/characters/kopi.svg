@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <rect width="320" height="320" fill="#ffffff"/>
+  <g stroke="#1b1920" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Steam -->
+    <path d="M214 148c-8-14 8-22 0-34" fill="none" stroke="#c7afff" stroke-width="7"/>
+    <path d="M236 144c-6-12 8-18 2-28" fill="none" stroke="#c7afff" stroke-width="7"/>
+    <!-- Body / Apron -->
+    <path d="M74 288c0-52 34-76 86-76s86 24 86 76z" fill="#b8d9a8"/>
+    <path d="M126 214h68v74h-68z" fill="#f7f1e3"/>
+    <path d="M132 214v-12M188 214v-12" fill="none" stroke="#7c5640" stroke-width="8"/>
+    <!-- Hair back -->
+    <ellipse cx="160" cy="138" rx="82" ry="76" fill="#7c5640"/>
+    <!-- Ears -->
+    <circle cx="84" cy="154" r="16" fill="#ffe1cf"/>
+    <circle cx="236" cy="154" r="16" fill="#ffe1cf"/>
+    <!-- Face -->
+    <ellipse cx="160" cy="152" rx="68" ry="60" fill="#ffe1cf"/>
+    <!-- Hair bangs -->
+    <path d="M88 136c6-48 40-72 74-72s68 22 72 68c-14-18-28-26-44-16-8-18-28-26-46-12-10-12-26-10-36 10-6 10-12 18-20 22z" fill="#7c5640"/>
+    <path d="M148 64c-10-16 4-26 16-14 8-10 22 0 12 16" fill="#7c5640"/>
+    <!-- Eyes & blush -->
+    <ellipse cx="132" cy="156" rx="8" ry="10" fill="#1b1920"/>
+    <circle cx="135" cy="152" r="3" fill="#fff" stroke="none"/>
+    <ellipse cx="188" cy="156" rx="8" ry="10" fill="#1b1920"/>
+    <circle cx="191" cy="152" r="3" fill="#fff" stroke="none"/>
+    <ellipse cx="114" cy="172" rx="12" ry="7" fill="#ffb3c1" stroke="none"/>
+    <ellipse cx="206" cy="172" rx="12" ry="7" fill="#ffb3c1" stroke="none"/>
+    <path d="M148 176c6 8 18 8 24 0" fill="none" stroke-width="6"/>
+    <!-- Coffee cup -->
+    <path d="M202 186h54l-6 46c-2 8-10 12-21 12s-19-4-21-12z" fill="#fff7ec"/>
+    <path d="M254 198h10c10 0 10 20-2 22h-9" fill="none" stroke-width="7"/>
+    <rect x="205" y="198" width="48" height="16" rx="4" fill="#d9a066" stroke="none"/>
+    <!-- Hand -->
+    <circle cx="198" cy="218" r="14" fill="#ffe1cf"/>
+    <circle cx="116" cy="242" r="14" fill="#ffe1cf"/>
+  </g>
+</svg>

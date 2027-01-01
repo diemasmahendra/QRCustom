@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <rect width="320" height="320" fill="#ffffff"/>
+  <g stroke="#1b1920" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="160" cy="176" rx="82" ry="86" fill="#c7afff"/>
+    <ellipse cx="160" cy="208" rx="54" ry="48" fill="#fff7ec" stroke="none"/>
+    <!-- Ear tufts -->
+    <path d="M90 108l-16-30 36 12z" fill="#a483ff"/>
+    <path d="M230 108l16-30-36 12z" fill="#a483ff"/>
+    <!-- Eye rings -->
+    <circle cx="130" cy="146" r="28" fill="#ffffff"/>
+    <circle cx="190" cy="146" r="28" fill="#ffffff"/>
+    <circle cx="130" cy="146" r="12" fill="#1b1920"/>
+    <circle cx="134" cy="141" r="4" fill="#fff" stroke="none"/>
+    <circle cx="190" cy="146" r="12" fill="#1b1920"/>
+    <circle cx="194" cy="141" r="4" fill="#fff" stroke="none"/>
+    <!-- Beak -->
+    <polygon points="150,158 170,158 160,174" fill="#ffda66"/>
+    <ellipse cx="104" cy="172" rx="11" ry="6" fill="#ffb3c1" stroke="none"/>
+    <ellipse cx="216" cy="172" rx="11" ry="6" fill="#ffb3c1" stroke="none"/>
+    <!-- Wings -->
+    <ellipse cx="78" cy="196" rx="18" ry="34" transform="rotate(14 78 196)" fill="#b292ff"/>
+    <ellipse cx="242" cy="196" rx="18" ry="34" transform="rotate(-14 242 196)" fill="#b292ff"/>
+  </g>
+</svg>

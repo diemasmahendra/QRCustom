@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <rect width="320" height="320" fill="#ffffff"/>
+  <g stroke="#1b1920" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Flippers -->
+    <ellipse cx="86" cy="222" rx="34" ry="18" transform="rotate(-20 86 222)" fill="#7fd8a6"/>
+    <ellipse cx="234" cy="222" rx="34" ry="18" transform="rotate(20 234 222)" fill="#7fd8a6"/>
+    <ellipse cx="114" cy="256" rx="22" ry="14" fill="#7fd8a6"/>
+    <ellipse cx="206" cy="256" rx="22" ry="14" fill="#7fd8a6"/>
+    <!-- Shell -->
+    <path d="M74 220c0-74 38-126 86-126s86 52 86 126z" fill="#ffdf7a"/>
+    <path d="M70 220c0 16 14 28 90 28s90-12 90-28z" fill="#ffe9a8"/>
+    <path d="M160 98v50M116 126l44 22 44-22M98 184l62-12 62 12" fill="none" stroke="#1b1920" stroke-width="6"/>
+    <polygon points="160,128 190,148 180,184 140,184 130,148" fill="#8ce0b3"/>
+    <!-- Cute peeking head -->
+    <circle cx="160" cy="196" r="50" fill="#8ce0b3"/>
+    <circle cx="140" cy="190" r="8" fill="#1b1920"/>
+    <circle cx="143" cy="186" r="3" fill="#fff" stroke="none"/>
+    <circle cx="180" cy="190" r="8" fill="#1b1920"/>
+    <circle cx="183" cy="186" r="3" fill="#fff" stroke="none"/>
+    <ellipse cx="126" cy="208" rx="11" ry="6.5" fill="#ffb3c1" stroke="none"/>
+    <ellipse cx="194" cy="208" rx="11" ry="6.5" fill="#ffb3c1" stroke="none"/>
+    <path d="M148 212c6 8 18 8 24 0" fill="none" stroke-width="6"/>
+  </g>
+</svg>

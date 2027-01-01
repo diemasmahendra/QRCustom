@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <rect width="320" height="320" fill="#ffffff"/>
+  <g stroke="#1b1920" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Water spout -->
+    <path d="M160 88c-12-22-32-24-38-12M160 88c12-22 32-24 38-12" fill="none" stroke="#7fd8ff" stroke-width="9"/>
+    <!-- Tail -->
+    <path d="M232 192c24-22 44-16 42 4-16 4-24 14-34 22" fill="#95d5ff"/>
+    <!-- Body -->
+    <ellipse cx="152" cy="176" rx="88" ry="68" fill="#95d5ff"/>
+    <path d="M74 196c24 30 62 46 106 42 22-2 42-12 52-24-24 4-62 4-96-4-24-6-44-12-62-14z" fill="#ffffff" stroke="none"/>
+    <ellipse cx="152" cy="176" rx="88" ry="68" fill="none"/>
+    <!-- Eyes & smile -->
+    <circle cx="116" cy="166" r="8" fill="#1b1920"/>
+    <circle cx="119" cy="162" r="3" fill="#fff" stroke="none"/>
+    <circle cx="174" cy="166" r="8" fill="#1b1920"/>
+    <circle cx="177" cy="162" r="3" fill="#fff" stroke="none"/>
+    <ellipse cx="98" cy="182" rx="11" ry="6" fill="#ffb3c1" stroke="none"/>
+    <ellipse cx="192" cy="182" rx="11" ry="6" fill="#ffb3c1" stroke="none"/>
+    <path d="M134 184c6 8 18 8 24 0" fill="none" stroke-width="6"/>
+  </g>
+</svg>

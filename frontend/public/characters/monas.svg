@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <rect width="320" height="320" fill="#ffffff"/>
+  <g stroke="#1b1920" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Cute Monas -->
+    <polygon points="160,38 176,78 144,78" fill="#ffda66"/>
+    <rect x="140" y="78" width="40" height="128" rx="8" fill="#f7f5f0"/>
+    <polygon points="88,206 232,206 248,256 72,256" fill="#e8e4ec"/>
+    <circle cx="144" cy="144" r="6.5" fill="#1b1920"/>
+    <circle cx="176" cy="144" r="6.5" fill="#1b1920"/>
+    <ellipse cx="132" cy="158" rx="8" ry="4.5" fill="#ffb3c1" stroke="none"/>
+    <ellipse cx="188" cy="158" rx="8" ry="4.5" fill="#ffb3c1" stroke="none"/>
+    <path d="M150 160c5 6 15 6 20 0" fill="none" stroke-width="5"/>
+  </g>
+</svg>

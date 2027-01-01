@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <rect width="320" height="320" fill="#ffffff"/>
+  <g stroke="#1b1920" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M84 282c0-46 32-66 76-66s76 20 76 66z" fill="#c7afff"/>
+    <ellipse cx="160" cy="150" rx="68" ry="60" fill="#ffe1cf"/>
+    <path d="M90 140c6-46 36-68 70-68s64 22 70 68c-16-14-36-20-70-20s-54 6-70 20z" fill="#b292ff"/>
+    <!-- Happy closed sleepy eyes -->
+    <path d="M120 156c6 6 18 6 24 0" fill="none" stroke-width="6"/>
+    <path d="M176 156c6 6 18 6 24 0" fill="none" stroke-width="6"/>
+    <ellipse cx="116" cy="172" rx="10" ry="5.5" fill="#ffb3c1" stroke="none"/>
+    <ellipse cx="204" cy="172" rx="10" ry="5.5" fill="#ffb3c1" stroke="none"/>
+    <circle cx="160" cy="176" r="5" fill="#ff758f" stroke="none"/>
+    <!-- Star pillow -->
+    <polygon points="160,196 172,224 202,226 178,244 186,274 160,256 134,274 142,244 118,226 148,224" fill="#ffda66"/>
+  </g>
+</svg>

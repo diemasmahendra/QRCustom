@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <rect width="320" height="320" fill="#ffffff"/>
+  <g stroke="#1b1920" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Tentacles -->
+    <circle cx="88" cy="236" r="18" fill="#ffb3d9"/>
+    <circle cx="128" cy="248" r="18" fill="#ffb3d9"/>
+    <circle cx="192" cy="248" r="18" fill="#ffb3d9"/>
+    <circle cx="232" cy="236" r="18" fill="#ffb3d9"/>
+    <!-- Head -->
+    <ellipse cx="160" cy="152" rx="84" ry="78" fill="#ffb3d9"/>
+    <!-- Cute bow -->
+    <circle cx="212" cy="96" r="14" fill="#ffda66"/>
+    <!-- Eyes -->
+    <circle cx="132" cy="154" r="9" fill="#1b1920"/>
+    <circle cx="135" cy="150" r="3" fill="#fff" stroke="none"/>
+    <circle cx="188" cy="154" r="9" fill="#1b1920"/>
+    <circle cx="191" cy="150" r="3" fill="#fff" stroke="none"/>
+    <ellipse cx="110" cy="172" rx="12" ry="6.5" fill="#ff85b3" stroke="none"/>
+    <ellipse cx="210" cy="172" rx="12" ry="6.5" fill="#ff85b3" stroke="none"/>
+    <path d="M148 176c6 8 18 8 24 0" fill="none" stroke-width="6"/>
+  </g>
+</svg>
