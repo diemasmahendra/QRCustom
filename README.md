@@ -73,7 +73,12 @@ Semua endpoint di bawah ini bisa dipanggil langsung dari backend, bot WhatsApp/T
 | `preset` | `string` | `null` | `"kawaii"`, `"minimal"`, `"pastel"`, `"sketchbook"`, `"romantic"`, `"midnight"`, `"emoji-party"`, `"kafe"`, `"nusantara"`, `"ocean"`, `"forest"`, `"spooky"`, `"fruity"`, `"gamer"` |
 | `style` | `string` | `"doodle"` | `"doodle"`, `"marker"`, `"icons"`, `"emote"`, `"dots"`, `"classic"` |
 | `ink` | `string` | `"#1b1920"` | Warna tinta dalam format hex |
+| `ink2` | `string` | `null` | Warna tinta ke-2 untuk gradasi diagonal (`"#8900d5"`) |
 | `paper` | `string` | `"#ffffff"` | Warna kertas/latar dalam format hex |
+| `frame_style` | `string` | `"none"` | Bingkai luar: `"none"`, `"bottom"`, `"top"`, `"balloon"`, `"ribbon"`, `"phone"` |
+| `frame_text` | `string` | `"SCAN ME"` | Teks label pada bingkai luar |
+| `eye_outer` | `string` | `"rounded"` | Bentuk bingkai mata QR: `"rounded"`, `"square"`, `"circle"`, `"leaf"`, `"drop"`, `"flower"` |
+| `eye_inner` | `string` | `"rounded"` | Bentuk pusat mata QR: `"rounded"`, `"square"`, `"circle"`, `"leaf"`, `"drop"`, `"flower"` |
 | `character_id` | `string` | `null` | ID karakter (`"hana"`, `"nori"`, `"momo"`, `"astronot"`, `"komodo"`, `"none"`, dll.) |
 | `char_size` | `number` | `100` | Skala ukuran karakter (`50` – `145`) |
 | `char_x` / `char_y` | `number` | `0` | Offset posisi karakter (`-100` – `100`) |

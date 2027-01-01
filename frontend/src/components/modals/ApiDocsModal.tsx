@@ -59,7 +59,11 @@ const res = await fetch("${origin}/api/v1/qr/render", {
     paper: "${design.paper}",
     character_id: "${testCharacter}",
     char_size: ${design.charSize},
-    hand_text: "${testCaption.replace(/"/g, '\\"')}",
+    frame_style: "${design.frameStyle ?? "none"}",
+    frame_text: "${(design.frameText ?? "SCAN ME").replace(/"/g, '\\"')}",
+    eye_outer: "${design.eyeOuter ?? "rounded"}",
+    eye_inner: "${design.eyeInner ?? "rounded"}",
+    ${design.ink2 ? `ink2: "${design.ink2}",\n    ` : ""}hand_text: "${testCaption.replace(/"/g, '\\"')}",
     hand_font: "${design.handFont.toLowerCase()}",
     doodles: true,
     doodle_density: "${design.doodleDensity}",
@@ -111,7 +115,12 @@ with open("qris-custom.png", "wb") as f:
           ? { preset: testPreset }
           : {
               ink: design.ink,
+              ink2: design.ink2 || undefined,
               paper: design.paper,
+              frame_style: design.frameStyle ?? "none",
+              frame_text: design.frameText || undefined,
+              eye_outer: design.eyeOuter ?? "rounded",
+              eye_inner: design.eyeInner ?? "rounded",
               doodles: design.doodlesOn,
               char_size: design.charSize,
               char_x: design.charX,
@@ -447,10 +456,24 @@ with open("qris-custom.png", "wb") as f:
                     params.set("preset", testPreset);
                     params.set("style", testStyle);
                     params.set("character_id", testCharacter);
+                    if (design.frameStyle && design.frameStyle !== "none") {
+                      params.set("frame_style", design.frameStyle);
+                      if (design.frameText) params.set("frame_text", design.frameText);
+                    }
+                    if (design.eyeOuter && design.eyeOuter !== "rounded") params.set("eye_outer", design.eyeOuter);
+                    if (design.eyeInner && design.eyeInner !== "rounded") params.set("eye_inner", design.eyeInner);
+                    if (design.ink2) params.set("ink2", design.ink2);
                   } else {
                     params.set("style", testStyle);
                     params.set("ink", design.ink);
+                    if (design.ink2) params.set("ink2", design.ink2);
                     params.set("paper", design.paper);
+                    if (design.frameStyle && design.frameStyle !== "none") {
+                      params.set("frame_style", design.frameStyle);
+                      if (design.frameText) params.set("frame_text", design.frameText);
+                    }
+                    if (design.eyeOuter && design.eyeOuter !== "rounded") params.set("eye_outer", design.eyeOuter);
+                    if (design.eyeInner && design.eyeInner !== "rounded") params.set("eye_inner", design.eyeInner);
                     if (testCharacter !== "none") params.set("character_id", testCharacter);
                     params.set("char_size", String(design.charSize));
                     params.set("hand_font", design.handFont.toLowerCase());
