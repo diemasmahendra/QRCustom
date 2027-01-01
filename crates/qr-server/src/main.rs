@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::services::{ServeDir, ServeFile};
@@ -378,7 +378,87 @@ struct QrisRenderJsonResponse {
     ec_level: EcLevel,
 }
 
+fn strip_svg_white_bg(svg_bytes: &[u8]) -> Vec<u8> {
+    let text = String::from_utf8_lossy(svg_bytes);
+    let mut cleaned = text.into_owned();
+    for needle in [
+        r##"<rect width="320" height="320" fill="#ffffff"/>"##,
+        r##"<rect width="320" height="320" fill="#fff"/>"##,
+        r#"<rect width="320" height="320" fill="white"/>"#,
+        r##"<rect x="0" y="0" width="320" height="320" fill="#ffffff"/>"##,
+    ] {
+        cleaned = cleaned.replace(needle, "");
+    }
+    cleaned.into_bytes()
+}
+
+fn strip_png_white_bg(png_bytes: &[u8]) -> Option<Vec<u8>> {
+    let mut pixmap = resvg::tiny_skia::Pixmap::decode_png(png_bytes).ok()?;
+    let w = pixmap.width() as usize;
+    let h = pixmap.height() as usize;
+    if w == 0 || h == 0 {
+        return None;
+    }
+    let data = pixmap.data_mut();
+    let is_near_white = |idx: usize, buf: &[u8]| -> bool {
+        let p = idx * 4;
+        let a = buf[p + 3];
+        if a < 16 {
+            return true;
+        }
+        buf[p] >= 238 && buf[p + 1] >= 238 && buf[p + 2] >= 238
+    };
+
+    let mut visited = vec![false; w * h];
+    let mut queue = std::collections::VecDeque::new();
+    for x in 0..w {
+        for y in [0, h - 1] {
+            let idx = y * w + x;
+            if !visited[idx] && is_near_white(idx, data) {
+                visited[idx] = true;
+                queue.push_back((x, y));
+            }
+        }
+    }
+    for y in 0..h {
+        for x in [0, w - 1] {
+            let idx = y * w + x;
+            if !visited[idx] && is_near_white(idx, data) {
+                visited[idx] = true;
+                queue.push_back((x, y));
+            }
+        }
+    }
+
+    while let Some((cx, cy)) = queue.pop_front() {
+        let p = (cy * w + cx) * 4;
+        data[p] = 0;
+        data[p + 1] = 0;
+        data[p + 2] = 0;
+        data[p + 3] = 0;
+
+        let neighbors = [
+            (cx.wrapping_sub(1), cy),
+            (cx + 1, cy),
+            (cx, cy.wrapping_sub(1)),
+            (cx, cy + 1),
+        ];
+        for (nx, ny) in neighbors {
+            if nx < w && ny < h {
+                let nidx = ny * w + nx;
+                if !visited[nidx] && is_near_white(nidx, data) {
+                    visited[nidx] = true;
+                    queue.push_back((nx, ny));
+                }
+            }
+        }
+    }
+
+    pixmap.encode_png().ok()
+}
+
 fn load_character_data_uri(character_id: Option<&str>) -> Option<String> {
+    static CHAR_CACHE: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
     let id = character_id?.trim().to_ascii_lowercase();
     if id.is_empty() || id == "none" {
         return None;
@@ -386,11 +466,24 @@ fn load_character_data_uri(character_id: Option<&str>) -> Option<String> {
     if !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
         return None;
     }
+
+    let cache = CHAR_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Some(hit) = cache.lock().unwrap().get(&id).cloned() {
+        return Some(hit);
+    }
+
     let dir = PathBuf::from("frontend/public/characters");
     for (ext, mime) in [("png", "image/png"), ("svg", "image/svg+xml")] {
         let path = dir.join(format!("{id}.{ext}"));
         if let Ok(bytes) = std::fs::read(&path) {
-            return Some(format!("data:{mime};base64,{}", BASE64.encode(bytes)));
+            let processed = if ext == "svg" {
+                strip_svg_white_bg(&bytes)
+            } else {
+                strip_png_white_bg(&bytes).unwrap_or(bytes)
+            };
+            let uri = format!("data:{mime};base64,{}", BASE64.encode(processed));
+            cache.lock().unwrap().insert(id, uri.clone());
+            return Some(uri);
         }
     }
     None
