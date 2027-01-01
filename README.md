@@ -1,16 +1,16 @@
 # QRmaker — Custom QR & QRIS Studio + Render API
 
-**QRmaker** adalah aplikasi web & REST API untuk membuat **QR Code** dan **QRIS** bergaya artistik (doodle sketsa, stiker karakter kawaii, teks tulisan tangan, warna bebas, dan animasi) yang dibangun dengan **Rust (WASM + Axum)** dan **React + TypeScript + Tailwind CSS**.
+**QRmaker** is a web studio and REST API for creating artistic, scannable **QR codes** and **Indonesian QRIS** (doodle sketch strokes, kawaii character stickers, handwritten notes, custom outer frames, eye shapes, gradients, and animations), built with **Rust (WASM + Axum)** and **React + TypeScript + Tailwind CSS**.
 
 🌐 **Live Web & API**: **https://rebel.ai.id**
 
 ---
 
-## Tampilan Web Studio
+## Web Studio Preview
 
 ![QRmaker Web Studio](docs/preview-web.png)
 
-### Contoh Hasil Render API
+### Render API Output Examples
 
 | Kawaii (`preset=kawaii`) | Pastel (`preset=pastel`) | Spooky (`preset=spooky`) |
 | :---: | :---: | :---: |
@@ -18,80 +18,81 @@
 
 ---
 
-## Fitur Utama
+## Key Features
 
-- **68 Stiker Karakter Bawaan** across 14 tema (Chibi, Hewan, Jajanan, Nusantara, Langit, Kafe, Olahraga, Profesi, dll.) dengan penghapusan latar belakang otomatis & penempatan adaptif anti-nabrak pola penting QR.
-- **6 Gaya Modul QR**: `Sketsa` (`doodle`), `Spidol` (`marker`), `Ikon` (`icons`), `Emot` (`emote`), `Titik` (`dots`), dan `Classic`.
-- **26+ Preset Gaya Instan**: `Kawaii`, `Minimal`, `Pastel`, `Sketchbook`, `Romantic`, `Midnight`, `Emoji Party`, `Kafe`, `Nusantara`, `Ocean`, `Forest`, `Spooky`, `Fruity`, `Gamer`, dll.
-- **Tulisan Tangan di Dalam QR**: 6 pilihan font (`Marker`, `Loop`, `Round`, `Tall`, `Pop`, `Slab`) + chip emoji cepat, dijaga agar tidak melewati batas *Reed-Solomon error correction*.
-- **Dukungan QRIS Lengkap**:
-  - Import gambar QRIS atau tempel payload QRIS mentah.
-  - Ubah QRIS statis menjadi dinamis dengan nominal (`amount`) & biaya (`fee`), otomatis hitung ulang **CRC-16**.
-  - **Android Fix** (menjaga grid asli, versi, padding, dan EC level QRIS agar tetap lancar di seluruh aplikasi m-banking / e-wallet).
-- **Verifikasi Scan Otomatis (`6/6`)**: Diuji dengan `jsQR`, `ZXing` (normal + terbalik), multi-resolusi (`640`, `456`, `375`, `308` px), dan pengecekan *cell-center grid*.
-- **Export Multi-Format**: `PNG`, `SVG`, `MP4`, dan `GIF` animasi menggambar (*live replay*).
-- **Responsif Android & Desktop**, **Dark / Light Mode**, serta bahasa **Indonesia & English**.
-
----
-
-## Cara Menggunakan Web Studio
-
-1. Buka **https://rebel.ai.id**.
-2. Masukkan **Link / Teks** tujuan, atau klik **Import QR** / **QRIS** untuk mengimpor kode QRIS toko kamu.
-3. Pilih **Karakter** (atau atur *Ukuran & posisi*), aktifkan **Tulisan tangan** (misal `"bayar di sini!"`), lalu pilih **Gaya Modul** (`Sketsa`, `Spidol`, `Ikon`, `Emot`, `Titik`) dan **Doodle**.
-4. Pastikan lencana di bawah preview menunjukkan **`Cek scan lolos · 6/6`**.
-5. Klik **Export QR** untuk mengunduh dalam format `PNG`, `SVG`, `MP4`, atau `GIF`.
+- **68 Built-in Character Stickers** across 14 themes (Chibi, Animals, Snacks, Nusantara, Sky, Cafe, Sports, Professions, etc.) with automatic transparent background removal and adaptive non-overlapping placement.
+- **6 Module Styles**: `Sketch` (`doodle`), `Marker` (`marker`), `Icons` (`icons`), `Emote` (`emote`), `Dots` (`dots`), and `Classic`.
+- **Outer Frames & Eye Shapes**: `bottom`, `top`, `balloon`, `ribbon`, and `phone` frames with custom `"SCAN ME"` labels; `rounded`, `square`, `circle`, `leaf`, `drop`, and `flower` finder eye shapes; plus **2-color diagonal ink gradients**.
+- **26+ Instant Style Presets**: `Kawaii`, `Minimal`, `Pastel`, `Sketchbook`, `Romantic`, `Midnight`, `Emoji Party`, `Kafe`, `Nusantara`, `Ocean`, `Forest`, `Spooky`, `Fruity`, `Gamer`, and more.
+- **Inline Handwritten Notes**: 6 handwritten fonts (`Marker`, `Loop`, `Round`, `Tall`, `Pop`, `Slab`) + quick emoji chips, strictly bounded within the Reed-Solomon error correction budget.
+- **Full QRIS Support**:
+  - Import any QRIS image or paste a raw QRIS payload.
+  - Convert static QRIS to dynamic QRIS with custom `amount` & `fee`, automatically recalculating **CRC-16**.
+  - **Android Fix** (preserves the original QRIS grid, version, padding, and error correction level for reliable scanning across banking & e-wallet apps).
+- **Automated Scan Verification (`6/6`)**: Tested against `jsQR`, `ZXing` (normal + 180° rotated), multi-resolution (`640`, `456`, `375`, `308` px), and cell-center grid matching.
+- **Multi-Format Export**: `PNG`, `SVG`, `MP4`, and animated `GIF` (*live draw replay*).
+- **Responsive Android & Desktop UI**, **Dark / Light Mode**, and **English / Indonesian** i18n.
 
 ---
 
-## Dokumentasi Render API (`v1`)
+## How to Use the Web Studio
 
-Semua endpoint di bawah ini bisa dipanggil langsung dari backend, bot WhatsApp/Telegram, website checkout, maupun tag `<img src="..." />`.
+1. Open **https://rebel.ai.id**.
+2. Enter your destination **Link or text**, or click **Import QR** / **QRIS** to load an existing merchant QRIS.
+3. Choose a **Character** (and optionally adjust *Size & position*), toggle **Handwritten** text (e.g. `"scan me!"` or `"pay here!"`), pick a **Module Style**, **Doodles**, **Frame, Eye & Gradient**, and **Colors**.
+4. Verify the status badge below the preview shows **`Scan checks passed · 6/6`**.
+5. Click **Export QR** to download as `PNG`, `SVG`, `MP4`, or `GIF`.
 
-### Daftar Endpoint
+---
 
-| Method | Endpoint | Fungsi |
+## Render API Documentation (`v1`)
+
+Call the REST API directly from your backend, WhatsApp/Telegram bot, checkout page, or HTML `<img src="..." />` tag.
+
+### Endpoints
+
+| Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` / `POST` | `/api/v1/qr/render` | Render QR custom (`png`, `svg`, `json`) |
-| `GET` / `POST` | `/api/v1/qris/render` | Konversi QRIS dinamis (`amount`) + render custom (`png`, `svg`, `json`) |
-| `GET` | `/api/v1/styles` | Daftar seluruh preset gaya & gaya modul yang tersedia |
-| `POST` | `/api/qris/parse` | Baca info merchant, kota, NMID, dan validasi CRC-16 QRIS |
-| `POST` | `/api/qris/convert` | Konversi payload QRIS statis ke dinamis (string TLV + CRC-16) |
-| `POST` | `/api/scannability` | Cek rasio kontras warna tinta (`fg_hex`) dan kertas (`bg_hex`) |
-| `GET` | `/api/openapi.json` | Spesifikasi OpenAPI 3.0.3 |
-| `GET` | `/api/health` | Status kesehatan server |
+| `GET` / `POST` | `/api/v1/qr/render` | Render a styled QR code (`png`, `svg`, `json`) |
+| `GET` / `POST` | `/api/v1/qris/render` | Convert static QRIS with dynamic `amount` + render styled QRIS (`png`, `svg`, `json`) |
+| `GET` | `/api/v1/styles` | List all available style presets and module styles |
+| `POST` | `/api/qris/parse` | Parse QRIS merchant name, city, NMID, and validate CRC-16 |
+| `POST` | `/api/qris/convert` | Convert static QRIS to dynamic QRIS payload string |
+| `POST` | `/api/scannability` | Check foreground/background color contrast ratio |
+| `GET` | `/api/openapi.json` | OpenAPI 3.0.3 specification |
+| `GET` | `/api/health` | Server health check |
 
-> **Catatan Produksi**: Endpoint `/api/v1/*` memiliki *rate limit* **60 request/menit per IP**, header `Cache-Control: public, max-age=86400` untuk request `GET`, dan opsional proteksi `QRMAKER_API_KEY` (`X-API-Key` atau `?api_key=...`) jika diaktifkan di environment variable.
+> **Production Notes**: `/api/v1/*` endpoints include per-IP rate limiting (**60 requests/min**), `Cache-Control: public, max-age=86400` on `GET` image responses, and optional `QRMAKER_API_KEY` protection (`X-API-Key` header or `?api_key=...` query param) when set via environment variable.
 
-### Parameter Render (`/api/v1/qr/render` & `/api/v1/qris/render`)
+### Render Parameters (`/api/v1/qr/render` & `/api/v1/qris/render`)
 
-| Parameter | Tipe | Default | Keterangan |
+| Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `data` / `raw` | `string` | *(wajib)* | `data` untuk QR teks/URL, `raw` untuk payload QRIS |
-| `amount` | `number` | `null` | *(Khusus QRIS)* Nominal dinamis dalam Rupiah (misal `25000`) |
-| `format` | `string` | `"svg"` | `"png"`, `"svg"`, atau `"json"` |
+| `data` / `raw` | `string` | *(required)* | `data` for URL/text QR, `raw` for QRIS payload |
+| `amount` | `number` | `null` | *(QRIS only)* Dynamic payment amount in IDR (e.g. `25000`) |
+| `format` | `string` | `"svg"` | `"png"`, `"svg"`, or `"json"` |
 | `preset` | `string` | `null` | `"kawaii"`, `"minimal"`, `"pastel"`, `"sketchbook"`, `"romantic"`, `"midnight"`, `"emoji-party"`, `"kafe"`, `"nusantara"`, `"ocean"`, `"forest"`, `"spooky"`, `"fruity"`, `"gamer"` |
 | `style` | `string` | `"doodle"` | `"doodle"`, `"marker"`, `"icons"`, `"emote"`, `"dots"`, `"classic"` |
-| `ink` | `string` | `"#1b1920"` | Warna tinta dalam format hex |
-| `ink2` | `string` | `null` | Warna tinta ke-2 untuk gradasi diagonal (`"#8900d5"`) |
-| `paper` | `string` | `"#ffffff"` | Warna kertas/latar dalam format hex |
-| `frame_style` | `string` | `"none"` | Bingkai luar: `"none"`, `"bottom"`, `"top"`, `"balloon"`, `"ribbon"`, `"phone"` |
-| `frame_text` | `string` | `"SCAN ME"` | Teks label pada bingkai luar |
-| `eye_outer` | `string` | `"rounded"` | Bentuk bingkai mata QR: `"rounded"`, `"square"`, `"circle"`, `"leaf"`, `"drop"`, `"flower"` |
-| `eye_inner` | `string` | `"rounded"` | Bentuk pusat mata QR: `"rounded"`, `"square"`, `"circle"`, `"leaf"`, `"drop"`, `"flower"` |
-| `character_id` | `string` | `null` | ID karakter (`"hana"`, `"nori"`, `"momo"`, `"astronot"`, `"komodo"`, `"none"`, dll.) |
-| `char_size` | `number` | `100` | Skala ukuran karakter (`50` – `145`) |
-| `char_x` / `char_y` | `number` | `0` | Offset posisi karakter (`-100` – `100`) |
-| `hand_text` | `string` | `null` | Teks tulisan tangan di dalam QR (maks. 20 karakter) |
+| `ink` | `string` | `"#1b1920"` | Primary foreground hex color |
+| `ink2` | `string` | `null` | Optional secondary hex color for diagonal gradient (e.g. `"#8900d5"`) |
+| `paper` | `string` | `"#ffffff"` | Background hex color |
+| `frame_style` | `string` | `"none"` | Outer frame: `"none"`, `"bottom"`, `"top"`, `"balloon"`, `"ribbon"`, `"phone"` |
+| `frame_text` | `string` | `"SCAN ME"` | Outer frame label text |
+| `eye_outer` | `string` | `"rounded"` | Finder border shape: `"rounded"`, `"square"`, `"circle"`, `"leaf"`, `"drop"`, `"flower"` |
+| `eye_inner` | `string` | `"rounded"` | Finder center shape: `"rounded"`, `"square"`, `"circle"`, `"leaf"`, `"drop"`, `"flower"` |
+| `character_id` | `string` | `null` | Character ID (`"hana"`, `"nori"`, `"momo"`, `"astronot"`, `"komodo"`, `"none"`, etc.) |
+| `char_size` | `number` | `100` | Character scale (`50` – `145`) |
+| `char_x` / `char_y` | `number` | `0` | Character position offset (`-100` – `100`) |
+| `hand_text` | `string` | `null` | Inline handwritten text inside the QR (up to 20 chars) |
 | `hand_font` | `string` | `"marker"` | `"marker"`, `"loop"`, `"round"`, `"tall"`, `"pop"`, `"slab"` |
-| `doodles` | `boolean` | `true` | Tampilkan ikon doodle berwarna di celah aman |
+| `doodles` | `boolean` | `true` | Render colorful vector doodles in safe empty pockets |
 | `doodle_density` | `string` | `"some"` | `"few"`, `"some"`, `"lots"` |
-| `seed` | `number` | `42` | Seed acak untuk variasi gaya modul & doodle |
-| `size` | `number` | `720` | Lebar output dalam piksel (`200` – `2048`) |
+| `seed` | `number` | `42` | Deterministic seed for module & doodle variation |
+| `size` | `number` | `720` | Output width in pixels (`200` – `2048`) |
 
-### Contoh Pemakaian
+### Code Examples
 
-#### 1. Embed langsung di HTML (`<img src="...">`)
+#### 1. Direct HTML Embed (`<img src="...">`)
 ```html
 <img
   src="https://rebel.ai.id/api/v1/qr/render?data=https://rebel.ai.id&format=png&preset=kawaii&hand_text=scan%20me!"
@@ -100,7 +101,7 @@ Semua endpoint di bawah ini bisa dipanggil langsung dari backend, bot WhatsApp/T
 />
 ```
 
-#### 2. cURL (QRIS Dinamis Rp 25.000)
+#### 2. cURL (Dynamic QRIS — Rp 25,000)
 ```bash
 curl -X POST "https://rebel.ai.id/api/v1/qris/render" \
   -H "Content-Type: application/json" \
@@ -109,7 +110,7 @@ curl -X POST "https://rebel.ai.id/api/v1/qris/render" \
     "amount": 25000,
     "format": "png",
     "preset": "nusantara",
-    "hand_text": "BAYAR DI SINI!",
+    "hand_text": "PAY HERE!",
     "size": 720
   }' \
   --output qris-25k.png
@@ -124,6 +125,12 @@ const res = await fetch("https://rebel.ai.id/api/v1/qr/render", {
     data: "https://rebel.ai.id",
     format: "png",
     style: "dots",
+    frame_style: "balloon",
+    frame_text: "SCAN ME",
+    eye_outer: "leaf",
+    eye_inner: "leaf",
+    ink: "#211933",
+    ink2: "#8900d5",
     character_id: "astronot",
     hand_text: "to the moon!",
     hand_font: "slab",
@@ -145,7 +152,7 @@ res = requests.post(
         "amount": 25000,
         "format": "png",
         "preset": "kafe",
-        "hand_text": "NGOPI DULU",
+        "hand_text": "COFFEE TIME",
         "size": 720,
     },
 )
@@ -155,13 +162,13 @@ with open("qris-kafe.png", "wb") as f:
 
 ---
 
-## Menjalankan Secara Lokal & Deploy
+## Local Development & Deployment
 
-### Prasyarat
-- **Rust** (stable) + target `wasm32-unknown-unknown`
+### Prerequisites
+- **Rust** (stable) + `wasm32-unknown-unknown` target
 - **Node.js 20+**
 
-### Build & Jalankan Lokal
+### Build & Run Locally
 ```bash
 # 1. Build frontend
 cd frontend
@@ -169,17 +176,17 @@ npm ci
 npm run build
 cd ..
 
-# 2. Jalankan Rust Axum server (http://localhost:8080)
+# 2. Run Rust Axum server (http://localhost:8080)
 cargo run --release -p qr-server
 ```
 
-### Deploy dengan Docker / Render
-Repo ini sudah dilengkapi [`Dockerfile`](Dockerfile) (multi-stage build Node + Rust) dan [`render.yaml`](render.yaml) untuk deployment 1-klik di Render.
+### Deploy with Docker / Render
+This repository includes a multi-stage [`Dockerfile`](Dockerfile) and [`render.yaml`](render.yaml) for 1-click deployment on Render.
 
 ---
 
-## Kredit
+## Credits
 
-Dibuat oleh **[@diemasmahendra](https://github.com/diemasmahendra)** (`@rebelocean`).
+Made by **[@diemasmahendra](https://github.com/diemasmahendra)** (`@rebelocean`).
 
-Jika proyek ini bermanfaat, silakan beri ⭐ pada repository **[github.com/diemasmahendra/QRCustom](https://github.com/diemasmahendra/QRCustom)**!
+If you find this project useful, please give a ⭐ to **[github.com/diemasmahendra/QRCustom](https://github.com/diemasmahendra/QRCustom)**!
