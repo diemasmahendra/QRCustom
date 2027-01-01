@@ -16,6 +16,27 @@ pub enum RenderModuleStyle {
     Classic,
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum DoodleDensity {
+    Few,
+    #[default]
+    Some,
+    Lots,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum HandFont {
+    #[default]
+    Marker,
+    Loop,
+    Round,
+    Tall,
+    Pop,
+    Slab,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct StylePresetInfo {
     pub id: &'static str,
@@ -69,9 +90,23 @@ pub struct RenderOptions {
     #[serde(default)]
     pub hand_text: Option<String>,
     #[serde(default)]
+    pub hand_font: HandFont,
+    #[serde(default)]
+    pub doodle_density: DoodleDensity,
+    #[serde(default)]
     pub character_id: Option<String>,
+    #[serde(default = "default_char_size")]
+    pub char_size: f64,
+    #[serde(default)]
+    pub char_x: f64,
+    #[serde(default)]
+    pub char_y: f64,
     #[serde(skip)]
     pub character_data_uri: Option<String>,
+}
+
+fn default_char_size() -> f64 {
+    100.0
 }
 
 fn default_ink() -> String {
@@ -105,7 +140,12 @@ impl Default for RenderOptions {
             size: default_size(),
             ec_level: EcLevel::Q,
             hand_text: None,
+            hand_font: HandFont::Marker,
+            doodle_density: DoodleDensity::Some,
             character_id: None,
+            char_size: 100.0,
+            char_x: 0.0,
+            char_y: 0.0,
             character_data_uri: None,
         }
     }
@@ -235,6 +275,7 @@ fn glyph_strokes(ch: char) -> &'static [&'static [(f64, f64)]] {
 fn draw_inline_hand_text_svg(
     out: &mut String,
     text: &str,
+    font: HandFont,
     bx: f64,
     by: f64,
     bw: f64,
@@ -251,8 +292,18 @@ fn draw_inline_hand_text_svg(
     let pad_y = 0.45;
     let avail_w = (bw - pad_x * 2.0).max(2.0);
     let avail_h = (bh - pad_y * 2.0).max(1.5);
-    let scale = (avail_w / (char_count * 5.1)).min(avail_h / 6.2).clamp(0.18, 0.62);
-    let adv = 5.1 * scale;
+    let (x_scale_mult, slant, weight_mult) = match font {
+        HandFont::Marker => (1.0, 0.08, 1.25),
+        HandFont::Loop => (1.02, 0.22, 0.95),
+        HandFont::Round => (1.05, 0.02, 1.12),
+        HandFont::Tall => (0.82, 0.04, 1.05),
+        HandFont::Pop => (1.08, 0.06, 1.38),
+        HandFont::Slab => (1.04, 0.0, 1.20),
+    };
+    let scale = (avail_w / (char_count * 5.1 * x_scale_mult))
+        .min(avail_h / 6.2)
+        .clamp(0.18, 0.62);
+    let adv = 5.1 * scale * x_scale_mult;
     let text_w = char_count * adv - 1.1 * scale;
     let text_h = 6.0 * scale;
     let start_x = bx + (bw - text_w) * 0.5;
@@ -270,7 +321,7 @@ fn draw_inline_hand_text_svg(
         let tilt = if idx % 2 == 0 { -0.10 } else { 0.08 };
         for stroke in glyph_strokes(ch) {
             for (si, &(gx, gy)) in stroke.iter().enumerate() {
-                let px = ox + gx * scale + (3.0 - gy) * scale * 0.08;
+                let px = ox + gx * scale * x_scale_mult + (3.0 - gy) * scale * slant;
                 let py = start_y + gy * scale + tilt * scale;
                 let cmd = if si == 0 { 'M' } else { 'L' };
                 let _ = write!(d, "{cmd}{px:.2} {py:.2} ");
@@ -278,7 +329,7 @@ fn draw_inline_hand_text_svg(
         }
     }
     if !d.is_empty() {
-        let sw = (1.15 * scale).max(0.28);
+        let sw = (1.12 * scale * weight_mult).max(0.26);
         let _ = writeln!(
             out,
             r#"<path d="{d}" fill="none" stroke="{ink}" stroke-width="{sw:.2}" stroke-linecap="round" stroke-linejoin="round"/>"#
@@ -354,10 +405,22 @@ fn box_hits_function_mask(art: &ArtQr, bx: f64, by: f64, bw: f64, bh: f64) -> bo
 }
 
 /// Adaptive non-overlapping character sticker placement matching QRmaker's web studio.
-fn compute_char_box(art: &ArtQr) -> Option<(f64, f64, f64, f64)> {
+fn compute_char_box(art: &ArtQr, opts: &RenderOptions) -> Option<(f64, f64, f64, f64)> {
     let n = art.size as f64;
-    let desired = (n * 0.40).min(22.0).max(6.5);
-    let min_side = (n * 0.18).max(4.8);
+    let size_mult = (opts.char_size.clamp(50.0, 145.0)) / 100.0;
+    let desired = (n * 0.40 * size_mult).min(n * 0.45).max(5.2);
+    let min_side = (n * 0.16).max(4.5);
+
+    if opts.char_x.abs() > 0.5 || opts.char_y.abs() > 0.5 {
+        let x = ((n - desired) * 0.5 + (opts.char_x.clamp(-100.0, 100.0) / 100.0) * (n * 0.45))
+            .max(0.5)
+            .min(n - desired - 0.5);
+        let y = (n - 0.5 - desired + (opts.char_y.clamp(-100.0, 100.0) / 100.0) * (n * 0.45))
+            .max(0.5)
+            .min(n - desired - 0.5);
+        return Some((x, y, desired, desired));
+    }
+
     let candidates = [
         (n * 0.50, n - 0.5),
         (n * 0.50, n * 0.84),
@@ -428,7 +491,7 @@ pub fn render_art_qr_svg(
     let classic = opts.style == RenderModuleStyle::Classic;
     let q = quiet as f64;
     let char_box = if opts.character_data_uri.is_some() {
-        compute_char_box(&art)
+        compute_char_box(&art, opts)
     } else {
         None
     };
@@ -466,7 +529,12 @@ pub fn render_art_qr_svg(
             let h = hash2d(x, y, opts.seed);
 
             if !dark {
-                // Playful visible hand-drawn doodles in safe empty pockets when enabled
+                // Playful colorful outlined doodles in safe empty pockets (matching web studio)
+                let density_mod = match opts.doodle_density {
+                    DoodleDensity::Few => 23,
+                    DoodleDensity::Some => 11,
+                    DoodleDensity::Lots => 5,
+                };
                 if opts.doodles && !classic && art.function_mask[idx] == 0 {
                     let is_empty_nbr = x + 1 < n
                         && y + 1 < n
@@ -474,42 +542,53 @@ pub fn render_art_qr_svg(
                         && art.modules[y * n + x + 1] == 0
                         && art.modules[(y + 1) * n + x] == 0
                         && art.modules[(y + 1) * n + x + 1] == 0;
-                    if is_empty_nbr && (h % 13 == 0) {
+                    if is_empty_nbr && (h % density_mod == 0) {
                         let dx = cx + 0.35;
                         let dy = cy + 0.35;
-                        let kind = (h >> 4) % 3;
+                        let kind = (h >> 4) % 4;
                         if kind == 0 {
-                            // 4-point sparkle
+                            // Lavender 4-point sparkle with dark outline
                             let _ = writeln!(
                                 out,
-                                r#"<path d="M {dx:.2} {:.2} L {:.2} {:.2} L {:.2} {dy:.2} L {:.2} {:.2} L {dx:.2} {:.2} L {:.2} {:.2} L {:.2} {dy:.2} L {:.2} {:.2} Z" fill="{ink}" opacity="0.85"/>"#,
-                                dy - 0.65,
-                                dx + 0.20, dy - 0.20,
-                                dx + 0.65,
-                                dx + 0.20, dy + 0.20,
-                                dy + 0.65,
-                                dx - 0.20, dy + 0.20,
-                                dx - 0.65,
-                                dx - 0.20, dy - 0.20,
+                                r##"<path d="M {dx:.2} {:.2} L {:.2} {:.2} L {:.2} {dy:.2} L {:.2} {:.2} L {dx:.2} {:.2} L {:.2} {:.2} L {:.2} {dy:.2} L {:.2} {:.2} Z" fill="#a483ff" stroke="{ink}" stroke-width="0.14" stroke-linejoin="round"/>"##,
+                                dy - 0.72,
+                                dx + 0.22, dy - 0.22,
+                                dx + 0.72,
+                                dx + 0.22, dy + 0.22,
+                                dy + 0.72,
+                                dx - 0.22, dy + 0.22,
+                                dx - 0.72,
+                                dx - 0.22, dy - 0.22,
                             );
                         } else if kind == 1 {
-                            // Mini heart
+                            // Pink heart with dark outline
                             let _ = writeln!(
                                 out,
-                                r#"<path d="M {dx:.2} {:.2} C {:.2} {:.2}, {:.2} {:.2}, {dx:.2} {:.2} C {:.2} {:.2}, {:.2} {:.2}, {dx:.2} {:.2} Z" fill="{ink}" opacity="0.8"/>"#,
-                                dy + 0.45,
-                                dx - 0.75, dy - 0.05,
-                                dx - 0.40, dy - 0.65,
-                                dy - 0.25,
-                                dx + 0.40, dy - 0.65,
-                                dx + 0.75, dy - 0.05,
-                                dy + 0.45,
+                                r##"<path d="M {dx:.2} {:.2} C {:.2} {:.2}, {:.2} {:.2}, {dx:.2} {:.2} C {:.2} {:.2}, {:.2} {:.2}, {dx:.2} {:.2} Z" fill="#ff7aa8" stroke="{ink}" stroke-width="0.14" stroke-linejoin="round"/>"##,
+                                dy + 0.50,
+                                dx - 0.80, dy - 0.05,
+                                dx - 0.42, dy - 0.70,
+                                dy - 0.28,
+                                dx + 0.42, dy - 0.70,
+                                dx + 0.80, dy - 0.05,
+                                dy + 0.50,
+                            );
+                        } else if kind == 2 {
+                            // Gold star / crown sparkle
+                            let _ = writeln!(
+                                out,
+                                r##"<polygon points="{dx:.2},{:.2} {:.2},{:.2} {:.2},{:.2} {:.2},{:.2} {:.2},{:.2}" fill="#ffda66" stroke="{ink}" stroke-width="0.14" stroke-linejoin="round"/>"##,
+                                dy - 0.72,
+                                dx + 0.58, dy + 0.56,
+                                dx - 0.68, dy - 0.20,
+                                dx + 0.68, dy - 0.20,
+                                dx - 0.58, dy + 0.56,
                             );
                         } else {
-                            // Ring / swirl dot
+                            // Mint ring dot
                             let _ = writeln!(
                                 out,
-                                r#"<circle cx="{dx:.2}" cy="{dy:.2}" r="0.38" fill="none" stroke="{ink}" stroke-width="0.20" opacity="0.8"/>"#,
+                                r##"<circle cx="{dx:.2}" cy="{dy:.2}" r="0.42" fill="#68d999" stroke="{ink}" stroke-width="0.14"/>"##,
                             );
                         }
                     }
@@ -693,7 +772,17 @@ pub fn render_art_qr_svg(
     }
 
     if let (Some(text), Some((hx, hy, hw, hh))) = (caption, hand_box) {
-        draw_inline_hand_text_svg(&mut out, text, q + hx, q + hy, hw, hh, &ink, &paper);
+        draw_inline_hand_text_svg(
+            &mut out,
+            text,
+            opts.hand_font,
+            q + hx,
+            q + hy,
+            hw,
+            hh,
+            &ink,
+            &paper,
+        );
     }
 
     let _ = writeln!(out, "</svg>");

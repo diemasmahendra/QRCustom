@@ -12,7 +12,8 @@ use qr_core::{
     qr::{generate_qr_matrix, EcLevel},
     qris::{build_qris_with_amount, parse_qris, QrisFee, QrisInfo},
     render::{
-        find_style_preset, render_art_qr_svg, RenderModuleStyle, RenderOptions, API_STYLE_PRESETS,
+        find_style_preset, render_art_qr_svg, DoodleDensity, HandFont, RenderModuleStyle,
+        RenderOptions, API_STYLE_PRESETS,
     },
 };
 use serde::{Deserialize, Serialize};
@@ -251,7 +252,17 @@ struct QrRenderRequest {
     #[serde(default)]
     hand_text: Option<String>,
     #[serde(default)]
+    hand_font: Option<HandFont>,
+    #[serde(default)]
+    doodle_density: Option<DoodleDensity>,
+    #[serde(default)]
     character_id: Option<String>,
+    #[serde(default)]
+    char_size: Option<f64>,
+    #[serde(default)]
+    char_x: Option<f64>,
+    #[serde(default)]
+    char_y: Option<f64>,
 }
 
 #[derive(Deserialize)]
@@ -280,20 +291,36 @@ struct QrisRenderRequest {
     #[serde(default)]
     hand_text: Option<String>,
     #[serde(default)]
+    hand_font: Option<HandFont>,
+    #[serde(default)]
+    doodle_density: Option<DoodleDensity>,
+    #[serde(default)]
     character_id: Option<String>,
+    #[serde(default)]
+    char_size: Option<f64>,
+    #[serde(default)]
+    char_x: Option<f64>,
+    #[serde(default)]
+    char_y: Option<f64>,
 }
 
+#[allow(clippy::too_many_arguments)]
 fn build_render_options(
     preset: Option<&str>,
     ink: Option<String>,
     paper: Option<String>,
     style: Option<RenderModuleStyle>,
     doodles: Option<bool>,
+    doodle_density: Option<DoodleDensity>,
     seed: u32,
     size: u32,
     ec_level: EcLevel,
     hand_text: Option<String>,
+    hand_font: Option<HandFont>,
     character_id: Option<String>,
+    char_size: Option<f64>,
+    char_x: Option<f64>,
+    char_y: Option<f64>,
 ) -> RenderOptions {
     let p = preset.and_then(find_style_preset);
     let resolved_char = character_id.or_else(|| p.and_then(|x| x.character_id).map(str::to_string));
@@ -303,11 +330,16 @@ fn build_render_options(
         paper: paper.unwrap_or_else(|| p.map_or("#ffffff", |x| x.paper).to_string()),
         style: style.unwrap_or_else(|| p.map_or(RenderModuleStyle::Doodle, |x| x.style)),
         doodles: doodles.unwrap_or_else(|| p.map_or(true, |x| x.doodles)),
+        doodle_density: doodle_density.unwrap_or_default(),
         seed,
         size,
         ec_level,
         hand_text: resolved_hand,
+        hand_font: hand_font.unwrap_or_default(),
         character_id: resolved_char.clone(),
+        char_size: char_size.unwrap_or(100.0),
+        char_x: char_x.unwrap_or(0.0),
+        char_y: char_y.unwrap_or(0.0),
         character_data_uri: load_character_data_uri(resolved_char.as_deref()),
     }
 }
@@ -449,11 +481,16 @@ fn handle_qris_render(req: QrisRenderRequest, cacheable: bool) -> axum::response
         req.paper,
         req.style,
         req.doodles,
+        req.doodle_density,
         req.seed,
         req.size,
         req.ec_level,
         req.hand_text,
+        req.hand_font,
         req.character_id,
+        req.char_size,
+        req.char_x,
+        req.char_y,
     );
 
     if req.format == RenderFormat::Json {
@@ -485,11 +522,16 @@ async fn api_v1_qr_render_post(Json(req): Json<QrRenderRequest>) -> impl IntoRes
         req.paper,
         req.style,
         req.doodles,
+        req.doodle_density,
         req.seed,
         req.size,
         req.ec_level,
         req.hand_text,
+        req.hand_font,
         req.character_id,
+        req.char_size,
+        req.char_x,
+        req.char_y,
     );
     render_qr_response(&req.data, opts, req.format, false)
 }
@@ -501,11 +543,16 @@ async fn api_v1_qr_render_get(Query(req): Query<QrRenderRequest>) -> impl IntoRe
         req.paper,
         req.style,
         req.doodles,
+        req.doodle_density,
         req.seed,
         req.size,
         req.ec_level,
         req.hand_text,
+        req.hand_font,
         req.character_id,
+        req.char_size,
+        req.char_x,
+        req.char_y,
     );
     render_qr_response(&req.data, opts, req.format, true)
 }
