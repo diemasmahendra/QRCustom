@@ -708,10 +708,10 @@ function drawOuterFrameOnCtx(
   const label = (design.frameText || "SCAN ME").trim().slice(0, 22);
   const ink = design.ink;
   const paper = design.paper;
-  const pad = targetPx * 0.024;
-  const bw = Math.max(2, targetPx * 0.012);
-  const r = targetPx * 0.036;
-  const barH = targetPx * 0.088;
+  const pad = targetPx * 0.018;
+  const bw = Math.max(2, targetPx * 0.010);
+  const r = targetPx * 0.032;
+  const barH = targetPx * 0.068;
 
   ctx.save();
   ctx.strokeStyle = ink;
@@ -1037,7 +1037,8 @@ export function renderArtQrToCanvas(
 ): void {
   const { art, layout, repair, omitMask, glyphScale, charCanvas } = result;
   const n = art.size;
-  const totalModules = n + QUIET_MODULES * 2;
+  const quiet = design.frameStyle && design.frameStyle !== "none" ? 7.5 : QUIET_MODULES;
+  const totalModules = n + quiet * 2;
   const scale = targetPx / totalModules;
 
   canvas.width = targetPx;
@@ -1048,7 +1049,7 @@ export function renderArtQrToCanvas(
   ctx.fillRect(0, 0, targetPx, targetPx);
 
   ctx.save();
-  ctx.translate(QUIET_MODULES * scale, QUIET_MODULES * scale);
+  ctx.translate(quiet * scale, quiet * scale);
 
   const aligns = getAlignmentCenters(art.version);
   const modProg = options?.moduleRevealProgress ?? 1;
