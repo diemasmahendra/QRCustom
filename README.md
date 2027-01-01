@@ -185,6 +185,10 @@ This repository includes a multi-stage [`Dockerfile`](Dockerfile) and [`render.y
 
 ---
 
+## License
+
+This project is licensed under the [MIT License](LICENSE).
+
 ## Credits
 
 Made by **[@diemasmahendra](https://github.com/diemasmahendra)** (`@rebelocean`).
