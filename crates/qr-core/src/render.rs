@@ -290,10 +290,16 @@ fn draw_finder_svg(
             let _ = writeln!(out, r#"<polygon points="{cx:.2},{:.2} {:.2},{cy:.2} {cx:.2},{:.2} {:.2},{cy:.2}" fill="{ink}"/>"#, iy - 0.1, ix + 3.1, iy + 3.1, ix - 0.1);
         }
         EyeInnerStyle::Star => {
-            let _ = writeln!(out, r#"<polygon points="{cx:.2},{:.2} {:.2},{:.2} {:.2},{:.2} {:.2},{:.2} {:.2},{:.2}" fill="{ink}"/>"#, cy - 1.9, cx + 1.15, cy + 1.55, cx - 1.75, cy - 0.55, cx + 1.75, cy - 0.55, cx - 1.15, cy + 1.55);
+            let mut pts = String::new();
+            for i in 0..10 {
+                let ang = -std::f64::consts::FRAC_PI_2 + (i as f64) * std::f64::consts::PI / 5.0;
+                let r = if i % 2 == 0 { 1.88 } else { 1.48 };
+                let _ = write!(pts, "{:.2},{:.2} ", cx + ang.cos() * r, cy + ang.sin() * r);
+            }
+            let _ = writeln!(out, r#"<polygon points="{pts}" fill="{ink}"/>"#);
         }
         EyeInnerStyle::Heart => {
-            let _ = writeln!(out, r#"<path d="M {cx:.2} {:.2} C {:.2} {:.2}, {:.2} {:.2}, {cx:.2} {:.2} C {:.2} {:.2}, {:.2} {:.2}, {cx:.2} {:.2} Z" fill="{ink}"/>"#, cy + 1.55, cx - 2.35, cy + 0.30, cx - 1.45, cy - 1.65, cy - 0.72, cx + 1.45, cy - 1.65, cx + 2.35, cy + 0.30, cy + 1.55);
+            let _ = writeln!(out, r#"<path d="M {cx:.2} {:.2} C {:.2} {:.2}, {:.2} {:.2}, {cx:.2} {:.2} C {:.2} {:.2}, {:.2} {:.2}, {cx:.2} {:.2} Z" fill="{ink}"/>"#, cy + 1.75, cx - 2.84, cy + 1.12, cx - 2.06, cy - 1.80, cy - 0.95, cx + 2.06, cy - 1.80, cx + 2.84, cy + 1.12, cy + 1.75);
         }
         EyeInnerStyle::Rounded => {
             let _ = writeln!(out, r#"<rect x="{ix:.2}" y="{iy:.2}" width="3" height="3" rx="0.72" fill="{ink}"/>"#);
