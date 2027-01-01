@@ -808,22 +808,22 @@ function drawFinderOnCtx(
     ctx.arc(x + s7 / 2, y + s7 / 2, s5 / 2, 0, Math.PI * 2);
     ctx.fill();
   } else if (eyeOuter === "leaf") {
-    traceAsymmetricLeafPath(ctx, x, y, s7, s7, 2.6 * scale, 0.4 * scale, 2.6 * scale, 0.4 * scale);
+    traceAsymmetricLeafPath(ctx, x, y, s7, s7, 1.55 * scale, 0.35 * scale, 1.55 * scale, 0.35 * scale);
     ctx.fill();
     ctx.fillStyle = paper;
-    traceAsymmetricLeafPath(ctx, x + scale, y + scale, s5, s5, 1.8 * scale, 0.25 * scale, 1.8 * scale, 0.25 * scale);
+    traceAsymmetricLeafPath(ctx, x + scale, y + scale, s5, s5, 1.1 * scale, 0.25 * scale, 1.1 * scale, 0.25 * scale);
     ctx.fill();
   } else if (eyeOuter === "drop") {
-    traceAsymmetricLeafPath(ctx, x, y, s7, s7, 2.8 * scale, 2.8 * scale, 0.4 * scale, 2.8 * scale);
+    traceAsymmetricLeafPath(ctx, x, y, s7, s7, 1.55 * scale, 1.55 * scale, 0.35 * scale, 1.55 * scale);
     ctx.fill();
     ctx.fillStyle = paper;
-    traceAsymmetricLeafPath(ctx, x + scale, y + scale, s5, s5, 1.9 * scale, 1.9 * scale, 0.25 * scale, 1.9 * scale);
+    traceAsymmetricLeafPath(ctx, x + scale, y + scale, s5, s5, 1.1 * scale, 1.1 * scale, 0.25 * scale, 1.1 * scale);
     ctx.fill();
   } else if (eyeOuter === "flower") {
-    traceAsymmetricLeafPath(ctx, x, y, s7, s7, 2.2 * scale, 2.2 * scale, 2.2 * scale, 0.5 * scale);
+    traceAsymmetricLeafPath(ctx, x, y, s7, s7, 1.55 * scale, 1.55 * scale, 1.55 * scale, 0.4 * scale);
     ctx.fill();
     ctx.fillStyle = paper;
-    traceAsymmetricLeafPath(ctx, x + scale, y + scale, s5, s5, 1.5 * scale, 1.5 * scale, 1.5 * scale, 0.3 * scale);
+    traceAsymmetricLeafPath(ctx, x + scale, y + scale, s5, s5, 1.1 * scale, 1.1 * scale, 1.1 * scale, 0.25 * scale);
     ctx.fill();
   } else {
     roundedRectPath(ctx, x, y, s7, s7, 1.55 * scale);
@@ -853,8 +853,8 @@ function drawFinderOnCtx(
     ctx.closePath();
     ctx.fill();
   } else if (eyeInner === "star") {
-    const rOut = 1.65 * scale;
-    const rIn = 0.72 * scale;
+    const rOut = 1.95 * scale;
+    const rIn = 1.05 * scale;
     ctx.beginPath();
     for (let i = 0; i < 10; i++) {
       const ang = -Math.PI / 2 + (i * Math.PI) / 5;
@@ -867,11 +867,11 @@ function drawFinderOnCtx(
     ctx.closePath();
     ctx.fill();
   } else if (eyeInner === "heart") {
-    const hs = 1.35 * scale;
+    const hs = 1.62 * scale;
     ctx.beginPath();
-    ctx.moveTo(cx, cy + hs * 0.95);
-    ctx.bezierCurveTo(cx - hs * 1.45, cy + hs * 0.1, cx - hs * 0.85, cy - hs * 1.05, cx, cy - hs * 0.32);
-    ctx.bezierCurveTo(cx + hs * 0.85, cy - hs * 1.05, cx + hs * 1.45, cy + hs * 0.1, cx, cy + hs * 0.95);
+    ctx.moveTo(cx, cy + hs * 0.96);
+    ctx.bezierCurveTo(cx - hs * 1.55, cy + hs * 0.22, cx - hs * 0.95, cy - hs * 1.05, cx, cy - hs * 0.45);
+    ctx.bezierCurveTo(cx + hs * 0.95, cy - hs * 1.05, cx + hs * 1.55, cy + hs * 0.22, cx, cy + hs * 0.96);
     ctx.closePath();
     ctx.fill();
   } else {

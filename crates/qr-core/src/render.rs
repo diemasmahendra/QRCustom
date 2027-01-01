@@ -258,8 +258,8 @@ fn draw_finder_svg(
             let _ = writeln!(out, r#"<circle cx="{cx:.2}" cy="{cy:.2}" r="2.5" fill="{paper}"/>"#);
         }
         EyeOuterStyle::Leaf => {
-            let _ = writeln!(out, r#"<path d="M {:.2} {fy:.2} H {:.2} V {:.2} Q {:.2} {:.2} {:.2} {:.2} H {fx:.2} V {:.2} Q {fx:.2} {fy:.2} {:.2} {fy:.2} Z" fill="{ink}"/>"#, fx + 2.6, fx + 7.0, fy + 4.4, fx + 7.0, fy + 7.0, fx + 4.4, fy + 7.0, fy + 2.6, fx + 2.6);
-            let _ = writeln!(out, r#"<path d="M {:.2} {:.2} H {:.2} V {:.2} Q {:.2} {:.2} {:.2} {:.2} H {:.2} V {:.2} Q {:.2} {:.2} {:.2} {:.2} Z" fill="{paper}"/>"#, fx + 2.8, fy + 1.0, fx + 6.0, fy + 4.2, fx + 6.0, fy + 6.0, fx + 4.2, fy + 6.0, fx + 1.0, fy + 2.8, fx + 1.0, fy + 1.0, fx + 2.8, fy + 1.0);
+            let _ = writeln!(out, r#"<path d="M {:.2} {fy:.2} H {:.2} V {:.2} Q {:.2} {:.2} {:.2} {:.2} H {fx:.2} V {:.2} Q {fx:.2} {fy:.2} {:.2} {fy:.2} Z" fill="{ink}"/>"#, fx + 1.55, fx + 7.0, fy + 5.45, fx + 7.0, fy + 7.0, fx + 5.45, fy + 7.0, fy + 1.55, fx + 1.55);
+            let _ = writeln!(out, r#"<path d="M {:.2} {:.2} H {:.2} V {:.2} Q {:.2} {:.2} {:.2} {:.2} H {:.2} V {:.2} Q {:.2} {:.2} {:.2} {:.2} Z" fill="{paper}"/>"#, fx + 2.1, fy + 1.0, fx + 6.0, fy + 4.9, fx + 6.0, fy + 6.0, fx + 4.9, fy + 6.0, fx + 1.0, fy + 2.1, fx + 1.0, fy + 1.0, fx + 2.1, fy + 1.0);
         }
         EyeOuterStyle::Drop => {
             let _ = writeln!(out, r#"<path d="M {:.2} {fy:.2} H {:.2} Q {:.2} {fy:.2} {:.2} {:.2} V {:.2} H {:.2} Q {fx:.2} {:.2} {fx:.2} {:.2} V {:.2} Q {fx:.2} {fy:.2} {:.2} {fy:.2} Z" fill="{ink}"/>"#, fx + 2.8, fx + 4.2, fx + 7.0, fx + 7.0, fy + 2.8, fy + 7.0, fx + 2.8, fy + 7.0, fy + 4.2, fy + 2.8, fx + 2.8);
@@ -290,10 +290,10 @@ fn draw_finder_svg(
             let _ = writeln!(out, r#"<polygon points="{cx:.2},{:.2} {:.2},{cy:.2} {cx:.2},{:.2} {:.2},{cy:.2}" fill="{ink}"/>"#, iy - 0.1, ix + 3.1, iy + 3.1, ix - 0.1);
         }
         EyeInnerStyle::Star => {
-            let _ = writeln!(out, r#"<polygon points="{cx:.2},{:.2} {:.2},{:.2} {:.2},{:.2} {:.2},{:.2} {:.2},{:.2}" fill="{ink}"/>"#, cy - 1.65, cx + 1.0, cy + 1.35, cx - 1.55, cy - 0.48, cx + 1.55, cy - 0.48, cx - 1.0, cy + 1.35);
+            let _ = writeln!(out, r#"<polygon points="{cx:.2},{:.2} {:.2},{:.2} {:.2},{:.2} {:.2},{:.2} {:.2},{:.2}" fill="{ink}"/>"#, cy - 1.9, cx + 1.15, cy + 1.55, cx - 1.75, cy - 0.55, cx + 1.75, cy - 0.55, cx - 1.15, cy + 1.55);
         }
         EyeInnerStyle::Heart => {
-            let _ = writeln!(out, r#"<path d="M {cx:.2} {:.2} C {:.2} {:.2}, {:.2} {:.2}, {cx:.2} {:.2} C {:.2} {:.2}, {:.2} {:.2}, {cx:.2} {:.2} Z" fill="{ink}"/>"#, cy + 1.35, cx - 2.0, cy + 0.15, cx - 1.15, cy - 1.45, cy - 0.45, cx + 1.15, cy - 1.45, cx + 2.0, cy + 0.15, cy + 1.35);
+            let _ = writeln!(out, r#"<path d="M {cx:.2} {:.2} C {:.2} {:.2}, {:.2} {:.2}, {cx:.2} {:.2} C {:.2} {:.2}, {:.2} {:.2}, {cx:.2} {:.2} Z" fill="{ink}"/>"#, cy + 1.55, cx - 2.35, cy + 0.30, cx - 1.45, cy - 1.65, cy - 0.72, cx + 1.45, cy - 1.65, cx + 2.35, cy + 0.30, cy + 1.55);
         }
         EyeInnerStyle::Rounded => {
             let _ = writeln!(out, r#"<rect x="{ix:.2}" y="{iy:.2}" width="3" height="3" rx="0.72" fill="{ink}"/>"#);
@@ -617,7 +617,7 @@ pub fn render_art_qr_svg(
 ) -> Result<(String, ArtQr), QrCoreError> {
     let art = generate_art_qr(data, ec_to_u8(opts.ec_level))?;
     let n = art.size;
-    let quiet = 4usize;
+    let quiet = if opts.frame_style == FrameStyle::None { 4usize } else { 7usize };
     let total = (n + quiet * 2) as f64;
     let caption = opts.hand_text.as_deref().map(str::trim).filter(|s| !s.is_empty());
     // When both character and hand_text are requested on a short QR, reserve ~45% EC budget for character
@@ -647,7 +647,7 @@ pub fn render_art_qr_svg(
     if let Some(ref g2) = ink2 {
         let _ = writeln!(
             out,
-            r#"<defs><linearGradient id="qrGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="{ink}"/><stop offset="100%" stop-color="{g2}"/></linearGradient></defs>"#
+            r#"<defs><linearGradient id="qrGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="{total:.1}" y2="{total:.1}"><stop offset="0%" stop-color="{ink}"/><stop offset="100%" stop-color="{g2}"/></linearGradient></defs>"#
         );
     }
     let mod_ink: String = if ink2.is_some() {
