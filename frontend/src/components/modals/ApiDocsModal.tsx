@@ -105,49 +105,27 @@ with open("qris-custom.png", "wb") as f:
       const trimmed = testData.trim() || "https://example.com/";
       const isQris = trimmed.startsWith("000201");
       const endpoint = isQris ? "/api/v1/qris/render" : "/api/v1/qr/render";
-      const body = isQris
-        ? {
-            raw: trimmed,
-            format: "svg",
-            ...(testPreset !== "none"
-              ? { preset: testPreset }
-              : {
-                  style: testStyle,
-                  ink: design.ink,
-                  paper: design.paper,
-                  doodles: design.doodlesOn,
-                  character_id: testCharacter === "none" ? undefined : testCharacter,
-                  char_size: design.charSize,
-                  char_x: design.charX,
-                  char_y: design.charY,
-                  hand_font: design.handFont.toLowerCase(),
-                  doodle_density: design.doodleDensity,
-                }),
-            seed: design.doodleSeed,
-            hand_text: testCaption.trim() || undefined,
-            size: 320,
-          }
-        : {
-            data: trimmed,
-            format: "svg",
-            ...(testPreset !== "none"
-              ? { preset: testPreset }
-              : {
-                  style: testStyle,
-                  ink: design.ink,
-                  paper: design.paper,
-                  doodles: design.doodlesOn,
-                  character_id: testCharacter === "none" ? undefined : testCharacter,
-                  char_size: design.charSize,
-                  char_x: design.charX,
-                  char_y: design.charY,
-                  hand_font: design.handFont.toLowerCase(),
-                  doodle_density: design.doodleDensity,
-                }),
-            seed: design.doodleSeed,
-            hand_text: testCaption.trim() || undefined,
-            size: 320,
-          };
+      const commonFields = {
+        format: "svg",
+        ...(testPreset !== "none"
+          ? { preset: testPreset }
+          : {
+              ink: design.ink,
+              paper: design.paper,
+              doodles: design.doodlesOn,
+              char_size: design.charSize,
+              char_x: design.charX,
+              char_y: design.charY,
+              hand_font: design.handFont.toLowerCase(),
+              doodle_density: design.doodleDensity,
+            }),
+        style: testStyle,
+        character_id: testCharacter === "none" ? undefined : testCharacter,
+        seed: design.doodleSeed,
+        hand_text: testCaption.trim() || undefined,
+        size: 320,
+      };
+      const body = isQris ? { raw: trimmed, ...commonFields } : { data: trimmed, ...commonFields };
 
       const res = await fetch(endpoint, {
         method: "POST",
@@ -321,7 +299,20 @@ with open("qris-custom.png", "wb") as f:
             </select>
             <select
               value={testPreset}
-              onChange={(e) => setTestPreset(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setTestPreset(val);
+                const found = STYLE_PRESETS.find((p) => p.id === val);
+                if (found) {
+                  const mappedStyle = found.apply.moduleStyle
+                    ? styleMap[found.apply.moduleStyle] ?? "doodle"
+                    : found.id === "minimal"
+                      ? "classic"
+                      : "doodle";
+                  setTestStyle(mappedStyle);
+                  setTestCharacter(found.charId ?? "none");
+                }
+              }}
               style={{
                 border: "1.5px solid var(--border)",
                 borderRadius: 9,
@@ -454,6 +445,8 @@ with open("qris-custom.png", "wb") as f:
                   params.set("format", "png");
                   if (testPreset !== "none") {
                     params.set("preset", testPreset);
+                    params.set("style", testStyle);
+                    if (testCharacter !== "none") params.set("character_id", testCharacter);
                   } else {
                     params.set("style", testStyle);
                     params.set("ink", design.ink);
