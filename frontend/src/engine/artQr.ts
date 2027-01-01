@@ -844,34 +844,14 @@ function drawFinderOnCtx(
     ctx.beginPath();
     ctx.arc(cx, cy, s3 / 2, 0, Math.PI * 2);
     ctx.fill();
-  } else if (eyeInner === "diamond") {
-    ctx.beginPath();
-    ctx.moveTo(cx, iy - 0.1 * scale);
-    ctx.lineTo(ix + s3 + 0.1 * scale, cy);
-    ctx.lineTo(cx, iy + s3 + 0.1 * scale);
-    ctx.lineTo(ix - 0.1 * scale, cy);
-    ctx.closePath();
+  } else if (eyeInner === "leaf") {
+    traceAsymmetricLeafPath(ctx, ix, iy, s3, s3, 0.95 * scale, 0.2 * scale, 0.95 * scale, 0.2 * scale);
     ctx.fill();
-  } else if (eyeInner === "star") {
-    const rOut = 1.50 * scale;
-    const rIn = 1.22 * scale;
-    ctx.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const ang = -Math.PI / 2 + (i * Math.PI) / 5;
-      const r = i % 2 === 0 ? rOut : rIn;
-      const px = cx + Math.cos(ang) * r;
-      const py = cy + Math.sin(ang) * r;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
+  } else if (eyeInner === "drop") {
+    traceAsymmetricLeafPath(ctx, ix, iy, s3, s3, 0.95 * scale, 0.95 * scale, 0.2 * scale, 0.95 * scale);
     ctx.fill();
-  } else if (eyeInner === "heart") {
-    ctx.beginPath();
-    ctx.moveTo(cx, cy + 1.45 * scale);
-    ctx.bezierCurveTo(cx - 1.50 * scale, cy + 0.85 * scale, cx - 1.50 * scale, cy - 1.45 * scale, cx, cy - 0.55 * scale);
-    ctx.bezierCurveTo(cx + 1.50 * scale, cy - 1.45 * scale, cx + 1.50 * scale, cy + 0.85 * scale, cx, cy + 1.45 * scale);
-    ctx.closePath();
+  } else if (eyeInner === "flower") {
+    traceAsymmetricLeafPath(ctx, ix, iy, s3, s3, 0.95 * scale, 0.95 * scale, 0.95 * scale, 0.2 * scale);
     ctx.fill();
   } else {
     roundedRectPath(ctx, ix, iy, s3, s3, 0.72 * scale);

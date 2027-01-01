@@ -56,9 +56,9 @@ pub enum EyeInnerStyle {
     Rounded,
     Square,
     Circle,
-    Diamond,
-    Star,
-    Heart,
+    Leaf,
+    Drop,
+    Flower,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
@@ -286,20 +286,14 @@ fn draw_finder_svg(
         EyeInnerStyle::Circle => {
             let _ = writeln!(out, r#"<circle cx="{cx:.2}" cy="{cy:.2}" r="1.5" fill="{ink}"/>"#);
         }
-        EyeInnerStyle::Diamond => {
-            let _ = writeln!(out, r#"<polygon points="{cx:.2},{:.2} {:.2},{cy:.2} {cx:.2},{:.2} {:.2},{cy:.2}" fill="{ink}"/>"#, iy - 0.1, ix + 3.1, iy + 3.1, ix - 0.1);
+        EyeInnerStyle::Leaf => {
+            let _ = writeln!(out, r#"<path d="M {:.2} {iy:.2} H {:.2} V {:.2} Q {:.2} {:.2} {:.2} {:.2} H {ix:.2} V {:.2} Q {ix:.2} {iy:.2} {:.2} {iy:.2} Z" fill="{ink}"/>"#, ix + 0.95, ix + 3.0, iy + 2.05, ix + 3.0, iy + 3.0, ix + 2.05, iy + 3.0, iy + 0.95, ix + 0.95);
         }
-        EyeInnerStyle::Star => {
-            let mut pts = String::new();
-            for i in 0..10 {
-                let ang = -std::f64::consts::FRAC_PI_2 + (i as f64) * std::f64::consts::PI / 5.0;
-                let r = if i % 2 == 0 { 1.50 } else { 1.22 };
-                let _ = write!(pts, "{:.2},{:.2} ", cx + ang.cos() * r, cy + ang.sin() * r);
-            }
-            let _ = writeln!(out, r#"<polygon points="{pts}" fill="{ink}"/>"#);
+        EyeInnerStyle::Drop => {
+            let _ = writeln!(out, r#"<path d="M {:.2} {iy:.2} H {:.2} Q {:.2} {iy:.2} {:.2} {:.2} V {:.2} H {:.2} Q {ix:.2} {:.2} {ix:.2} {:.2} V {:.2} Q {ix:.2} {iy:.2} {:.2} {iy:.2} Z" fill="{ink}"/>"#, ix + 0.95, ix + 2.05, ix + 3.0, ix + 3.0, iy + 0.95, iy + 3.0, ix + 0.95, iy + 3.0, iy + 2.05, iy + 0.95, ix + 0.95);
         }
-        EyeInnerStyle::Heart => {
-            let _ = writeln!(out, r#"<path d="M {cx:.2} {:.2} C {:.2} {:.2}, {:.2} {:.2}, {cx:.2} {:.2} C {:.2} {:.2}, {:.2} {:.2}, {cx:.2} {:.2} Z" fill="{ink}"/>"#, cy + 1.45, cx - 1.50, cy + 0.85, cx - 1.50, cy - 1.45, cy - 0.55, cx + 1.50, cy - 1.45, cx + 1.50, cy + 0.85, cy + 1.45);
+        EyeInnerStyle::Flower => {
+            let _ = writeln!(out, r#"<rect x="{ix:.2}" y="{iy:.2}" width="3" height="3" rx="0.95" fill="{ink}"/>"#);
         }
         EyeInnerStyle::Rounded => {
             let _ = writeln!(out, r#"<rect x="{ix:.2}" y="{iy:.2}" width="3" height="3" rx="0.72" fill="{ink}"/>"#);

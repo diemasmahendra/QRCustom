@@ -3,7 +3,7 @@ export type DoodleDensity = "few" | "some" | "lots";
 export type ModuleStyle = "sketch" | "marker" | "icons" | "emote" | "dots";
 export type FrameStyle = "none" | "bottom" | "top" | "balloon" | "ribbon" | "phone";
 export type EyeOuterStyle = "rounded" | "square" | "circle" | "leaf" | "drop" | "flower";
-export type EyeInnerStyle = "rounded" | "square" | "circle" | "diamond" | "star" | "heart";
+export type EyeInnerStyle = "rounded" | "square" | "circle" | "leaf" | "drop" | "flower";
 
 export const HAND_EMOJI_CHIPS = [
   "✨",

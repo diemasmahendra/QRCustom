@@ -36,9 +36,9 @@ const EYE_INNER_OPTIONS: { id: EyeInnerStyle; label: string }[] = [
   { id: "rounded", label: "Rounded" },
   { id: "square", label: "Square" },
   { id: "circle", label: "Circle" },
-  { id: "diamond", label: "Diamond" },
-  { id: "star", label: "Star" },
-  { id: "heart", label: "Heart" },
+  { id: "leaf", label: "Leaf" },
+  { id: "drop", label: "Drop" },
+  { id: "flower", label: "Flower" },
 ];
 
 export function FrameEyeControl({ design, lang, onChange }: FrameEyeControlProps) {
