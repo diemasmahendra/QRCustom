@@ -120,7 +120,7 @@ with open("qris-custom.png", "wb") as f:
               doodle_density: design.doodleDensity,
             }),
         style: testStyle,
-        character_id: testCharacter === "none" ? undefined : testCharacter,
+        character_id: testCharacter,
         seed: design.doodleSeed,
         hand_text: testCaption.trim() || undefined,
         size: 320,
@@ -446,7 +446,7 @@ with open("qris-custom.png", "wb") as f:
                   if (testPreset !== "none") {
                     params.set("preset", testPreset);
                     params.set("style", testStyle);
-                    if (testCharacter !== "none") params.set("character_id", testCharacter);
+                    params.set("character_id", testCharacter);
                   } else {
                     params.set("style", testStyle);
                     params.set("ink", design.ink);
