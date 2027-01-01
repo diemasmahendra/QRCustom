@@ -198,36 +198,108 @@ fn glyph_strokes(ch: char) -> &'static [&'static [(f64, f64)]] {
     }
 }
 
-fn draw_vector_caption_svg(out: &mut String, text: &str, total_w: f64, y_top: f64, ink: &str) {
-    let clean: String = text.trim().chars().take(26).collect();
+fn draw_inline_hand_text_svg(
+    out: &mut String,
+    text: &str,
+    bx: f64,
+    by: f64,
+    bw: f64,
+    bh: f64,
+    ink: &str,
+    paper: &str,
+) {
+    let clean: String = text.trim().chars().take(20).collect();
     if clean.is_empty() {
         return;
     }
     let char_count = clean.chars().count() as f64;
-    let scale = ((total_w - 6.0) / (char_count * 5.4)).clamp(0.24, 0.44);
-    let adv = 5.4 * scale;
-    let text_w = char_count * adv - 1.4 * scale;
-    let start_x = (total_w - text_w) * 0.5;
-    let start_y = y_top + 0.5;
+    let pad_x = 0.7;
+    let pad_y = 0.45;
+    let avail_w = (bw - pad_x * 2.0).max(2.0);
+    let avail_h = (bh - pad_y * 2.0).max(1.5);
+    let scale = (avail_w / (char_count * 5.1)).min(avail_h / 6.2).clamp(0.18, 0.62);
+    let adv = 5.1 * scale;
+    let text_w = char_count * adv - 1.1 * scale;
+    let text_h = 6.0 * scale;
+    let start_x = bx + (bw - text_w) * 0.5;
+    let start_y = by + (bh - text_h) * 0.5;
+
+    // Clean paper-colored rounded halo so handwritten marker text pops cleanly inside QR
+    let _ = writeln!(
+        out,
+        r#"<rect x="{bx:.2}" y="{by:.2}" width="{bw:.2}" height="{bh:.2}" rx="1.1" fill="{paper}" stroke="{paper}" stroke-width="0.4"/>"#
+    );
 
     let mut d = String::new();
     for (idx, ch) in clean.chars().enumerate() {
         let ox = start_x + idx as f64 * adv;
+        let tilt = if idx % 2 == 0 { -0.10 } else { 0.08 };
         for stroke in glyph_strokes(ch) {
             for (si, &(gx, gy)) in stroke.iter().enumerate() {
-                let px = ox + gx * scale;
-                let py = start_y + gy * scale;
+                let px = ox + gx * scale + (3.0 - gy) * scale * 0.08;
+                let py = start_y + gy * scale + tilt * scale;
                 let cmd = if si == 0 { 'M' } else { 'L' };
                 let _ = write!(d, "{cmd}{px:.2} {py:.2} ");
             }
         }
     }
     if !d.is_empty() {
-        let sw = (0.85 * scale).max(0.24);
+        let sw = (1.15 * scale).max(0.28);
         let _ = writeln!(
             out,
             r#"<path d="{d}" fill="none" stroke="{ink}" stroke-width="{sw:.2}" stroke-linecap="round" stroke-linejoin="round"/>"#
         );
+    }
+}
+
+fn boxes_overlap(a: (f64, f64, f64, f64), b: (f64, f64, f64, f64), pad: f64) -> bool {
+    a.0 < b.0 + b.2 + pad && a.0 + a.2 + pad > b.0 && a.1 < b.1 + b.3 + pad && a.1 + a.3 + pad > b.1
+}
+
+/// Finds a safe non-overlapping box inside the QR code for handwritten text.
+fn compute_hand_box(
+    art: &ArtQr,
+    text: &str,
+    char_box: Option<(f64, f64, f64, f64)>,
+) -> Option<(f64, f64, f64, f64)> {
+    let n = art.size as f64;
+    let len = text.trim().chars().take(20).count().max(3) as f64;
+    let desired_w = (len * 1.45 + 1.8).min(n * 0.56).max(6.5);
+    let desired_h = (desired_w / (len * 0.78)).clamp(2.8, 4.8);
+
+    let anchors = [
+        (n * 0.50, n * 0.42),
+        (n * 0.50, n * 0.30),
+        (n * 0.50, n * 0.54),
+        (n * 0.50, n * 0.22),
+        (n * 0.36, n * 0.40),
+        (n * 0.64, n * 0.40),
+    ];
+
+    for &(cx, cy) in &anchors {
+        let bx = (cx - desired_w * 0.5).max(8.2).min(n - desired_w - 8.2);
+        let by = (cy - desired_h * 0.5).max(1.2).min(n - desired_h - 1.2);
+        let cand = (bx, by, desired_w, desired_h);
+        if let Some(cb) = char_box {
+            if boxes_overlap(cand, cb, 0.6) {
+                continue;
+            }
+        }
+        if !box_hits_function_mask(art, bx, by, desired_w, desired_h) {
+            return Some(cand);
+        }
+    }
+
+    // Fallback: upper-center narrow pill that fits between top finders
+    let w = (n - 17.5).min(desired_w).max(5.5);
+    let h = 3.1_f64.min(desired_h);
+    let bx = (n - w) * 0.5;
+    let by = (n * 0.34).max(8.2);
+    let cand = (bx, by, w, h);
+    if char_box.map_or(true, |cb| !boxes_overlap(cand, cb, 0.4)) {
+        Some(cand)
+    } else {
+        None
     }
 }
 
@@ -250,8 +322,8 @@ fn box_hits_function_mask(art: &ArtQr, bx: f64, by: f64, bw: f64, bh: f64) -> bo
 /// Adaptive non-overlapping character sticker placement matching QRmaker's web studio.
 fn compute_char_box(art: &ArtQr) -> Option<(f64, f64, f64, f64)> {
     let n = art.size as f64;
-    let desired = (n * 0.34).min(18.0).max(5.5);
-    let min_side = (n * 0.16).max(4.5);
+    let desired = (n * 0.40).min(22.0).max(6.5);
+    let min_side = (n * 0.18).max(4.8);
     let candidates = [
         (n * 0.50, n - 0.5),
         (n * 0.50, n * 0.84),
@@ -304,10 +376,7 @@ pub fn render_art_qr_svg(
     let quiet = 4usize;
     let total = (n + quiet * 2) as f64;
     let caption = opts.hand_text.as_deref().map(str::trim).filter(|s| !s.is_empty());
-    let extra_h = if caption.is_some() { 3.8 } else { 0.0 };
-    let total_h = total + extra_h;
     let px_w = opts.size.clamp(200, 2048);
-    let px_h = ((px_w as f64) * (total_h / total)).round() as u32;
 
     let ink = sanitize_hex(&opts.ink, "#1b1920");
     let paper = sanitize_hex(&opts.paper, "#ffffff");
@@ -315,11 +384,11 @@ pub fn render_art_qr_svg(
     let mut out = String::with_capacity(16384);
     let _ = writeln!(
         out,
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{px_w}" height="{px_h}" viewBox="0 0 {total:.1} {total_h:.1}" shape-rendering="geometricPrecision">"##
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{px_w}" height="{px_w}" viewBox="0 0 {total:.1} {total:.1}" shape-rendering="geometricPrecision">"##
     );
     let _ = writeln!(
         out,
-        r#"<rect x="0" y="0" width="{total:.1}" height="{total_h:.1}" fill="{paper}"/>"#
+        r#"<rect x="0" y="0" width="{total:.1}" height="{total:.1}" fill="{paper}"/>"#
     );
 
     let classic = opts.style == RenderModuleStyle::Classic;
@@ -329,6 +398,7 @@ pub fn render_art_qr_svg(
     } else {
         None
     };
+    let hand_box = caption.and_then(|t| compute_hand_box(&art, t, char_box));
 
     // 3 Finder patterns
     draw_finder_svg(&mut out, q, q, &ink, &paper, classic);
@@ -348,6 +418,13 @@ pub fn render_art_qr_svg(
                     continue;
                 }
             }
+            if let Some((hx, hy, hw, hh)) = hand_box {
+                let fx = x as f64 + 0.5;
+                let fy = y as f64 + 0.5;
+                if fx >= hx - 0.2 && fx <= hx + hw + 0.2 && fy >= hy - 0.2 && fy <= hy + hh + 0.2 {
+                    continue;
+                }
+            }
             let idx = y * n + x;
             let dark = art.modules[idx] != 0;
             let cx = q + x as f64 + 0.5;
@@ -355,15 +432,52 @@ pub fn render_art_qr_svg(
             let h = hash2d(x, y, opts.seed);
 
             if !dark {
-                // Safe background doodle sparkles in padding/empty spots when enabled
+                // Playful visible hand-drawn doodles in safe empty pockets when enabled
                 if opts.doodles && !classic && art.function_mask[idx] == 0 {
-                    let cw = art.codeword_map[idx];
-                    let is_padding = cw >= 0 && art.codeword_kind.get(cw as usize).copied() == Some(1);
-                    if is_padding && (h % 29 == 0) {
-                        let _ = writeln!(
-                            out,
-                            r#"<circle cx="{cx:.2}" cy="{cy:.2}" r="0.11" fill="{ink}" opacity="0.22"/>"#
-                        );
+                    let is_empty_nbr = x + 1 < n
+                        && y + 1 < n
+                        && !is_in_finder(x + 1, y + 1, n)
+                        && art.modules[y * n + x + 1] == 0
+                        && art.modules[(y + 1) * n + x] == 0
+                        && art.modules[(y + 1) * n + x + 1] == 0;
+                    if is_empty_nbr && (h % 13 == 0) {
+                        let dx = cx + 0.35;
+                        let dy = cy + 0.35;
+                        let kind = (h >> 4) % 3;
+                        if kind == 0 {
+                            // 4-point sparkle
+                            let _ = writeln!(
+                                out,
+                                r#"<path d="M {dx:.2} {:.2} L {:.2} {:.2} L {:.2} {dy:.2} L {:.2} {:.2} L {dx:.2} {:.2} L {:.2} {:.2} L {:.2} {dy:.2} L {:.2} {:.2} Z" fill="{ink}" opacity="0.85"/>"#,
+                                dy - 0.65,
+                                dx + 0.20, dy - 0.20,
+                                dx + 0.65,
+                                dx + 0.20, dy + 0.20,
+                                dy + 0.65,
+                                dx - 0.20, dy + 0.20,
+                                dx - 0.65,
+                                dx - 0.20, dy - 0.20,
+                            );
+                        } else if kind == 1 {
+                            // Mini heart
+                            let _ = writeln!(
+                                out,
+                                r#"<path d="M {dx:.2} {:.2} C {:.2} {:.2}, {:.2} {:.2}, {dx:.2} {:.2} C {:.2} {:.2}, {:.2} {:.2}, {dx:.2} {:.2} Z" fill="{ink}" opacity="0.8"/>"#,
+                                dy + 0.45,
+                                dx - 0.75, dy - 0.05,
+                                dx - 0.40, dy - 0.65,
+                                dy - 0.25,
+                                dx + 0.40, dy - 0.65,
+                                dx + 0.75, dy - 0.05,
+                                dy + 0.45,
+                            );
+                        } else {
+                            // Ring / swirl dot
+                            let _ = writeln!(
+                                out,
+                                r#"<circle cx="{dx:.2}" cy="{dy:.2}" r="0.38" fill="none" stroke="{ink}" stroke-width="0.20" opacity="0.8"/>"#,
+                            );
+                        }
                     }
                 }
                 continue;
@@ -423,23 +537,41 @@ pub fn render_art_qr_svg(
                     }
                 }
                 RenderModuleStyle::Doodle => {
-                    let jitter_x = ((h & 0xF) as f64 / 15.0 - 0.5) * 0.10;
-                    let jitter_y = (((h >> 4) & 0xF) as f64 / 15.0 - 0.5) * 0.10;
-                    let rot = (((h >> 8) & 0xF) as f64 / 15.0 - 0.5) * 16.0;
-                    let shape = (h >> 12) % 3;
-                    if shape == 0 {
+                    // Organic hand-drawn sketch strokes: merge adjacent modules into ink dashes + dots
+                    let right_dark = x + 1 < n
+                        && !is_in_finder(x + 1, y, n)
+                        && art.modules[y * n + x + 1] != 0
+                        && art.function_mask[y * n + x + 1] == 0;
+                    let down_dark = y + 1 < n
+                        && !is_in_finder(x, y + 1, n)
+                        && art.modules[(y + 1) * n + x] != 0
+                        && art.function_mask[(y + 1) * n + x] == 0;
+                    let jx = ((h & 0xF) as f64 / 15.0 - 0.5) * 0.08;
+                    let jy = (((h >> 4) & 0xF) as f64 / 15.0 - 0.5) * 0.08;
+                    if right_dark && (h % 3 != 0) {
                         let _ = writeln!(
                             out,
-                            r#"<circle cx="{:.2}" cy="{:.2}" r="0.41" fill="{ink}"/>"#,
-                            cx + jitter_x,
-                            cy + jitter_y
+                            r#"<line x1="{:.2}" y1="{:.2}" x2="{:.2}" y2="{:.2}" stroke="{ink}" stroke-width="0.72" stroke-linecap="round"/>"#,
+                            cx + jx,
+                            cy + jy,
+                            cx + 1.0 - jx,
+                            cy - jy
+                        );
+                    } else if down_dark && (h % 2 == 0) {
+                        let _ = writeln!(
+                            out,
+                            r#"<line x1="{:.2}" y1="{:.2}" x2="{:.2}" y2="{:.2}" stroke="{ink}" stroke-width="0.72" stroke-linecap="round"/>"#,
+                            cx + jx,
+                            cy + jy,
+                            cx - jx,
+                            cy + 1.0 - jy
                         );
                     } else {
-                        let rx = q + x as f64 + 0.10 + jitter_x;
-                        let ry = q + y as f64 + 0.10 + jitter_y;
                         let _ = writeln!(
                             out,
-                            r#"<rect x="{rx:.2}" y="{ry:.2}" width="0.80" height="0.80" rx="0.26" fill="{ink}" transform="rotate({rot:.1} {cx:.2} {cy:.2})"/>"#
+                            r#"<circle cx="{:.2}" cy="{:.2}" r="0.39" fill="{ink}"/>"#,
+                            cx + jx,
+                            cy + jy
                         );
                     }
                 }
@@ -526,8 +658,8 @@ pub fn render_art_qr_svg(
         );
     }
 
-    if let Some(text) = caption {
-        draw_vector_caption_svg(&mut out, text, total, total - 1.2, &ink);
+    if let (Some(text), Some((hx, hy, hw, hh))) = (caption, hand_box) {
+        draw_inline_hand_text_svg(&mut out, text, q + hx, q + hy, hw, hh, &ink, &paper);
     }
 
     let _ = writeln!(out, "</svg>");
