@@ -445,7 +445,27 @@ with open("qris-custom.png", "wb") as f:
                   : `Gaya: ${testStyle} · Format: image/svg+xml`}
               </span>
               <a
-                href={`/api/v1/qr/render?data=${encodeURIComponent(testData.trim() || "https://example.com/")}&format=png&style=${testStyle}&character_id=${encodeURIComponent(testCharacter)}&hand_text=${encodeURIComponent(testCaption.trim())}`}
+                href={(() => {
+                  const trimmed = testData.trim() || "https://example.com/";
+                  const isQris = trimmed.startsWith("000201");
+                  const base = isQris ? "/api/v1/qris/render" : "/api/v1/qr/render";
+                  const params = new URLSearchParams();
+                  params.set(isQris ? "raw" : "data", trimmed);
+                  params.set("format", "png");
+                  if (testPreset !== "none") {
+                    params.set("preset", testPreset);
+                  } else {
+                    params.set("style", testStyle);
+                    params.set("ink", design.ink);
+                    params.set("paper", design.paper);
+                    if (testCharacter !== "none") params.set("character_id", testCharacter);
+                    params.set("char_size", String(design.charSize));
+                    params.set("hand_font", design.handFont.toLowerCase());
+                    params.set("doodle_density", design.doodleDensity);
+                  }
+                  if (testCaption.trim()) params.set("hand_text", testCaption.trim());
+                  return `${base}?${params.toString()}`;
+                })()}
                 target="_blank"
                 rel="noreferrer"
                 style={{ fontSize: 12.5, fontWeight: 700, color: "var(--focus)", marginTop: 4 }}
