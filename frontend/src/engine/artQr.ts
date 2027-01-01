@@ -853,8 +853,8 @@ function drawFinderOnCtx(
     ctx.closePath();
     ctx.fill();
   } else if (eyeInner === "star") {
-    const rOut = 1.88 * scale;
-    const rIn = 1.48 * scale;
+    const rOut = 1.50 * scale;
+    const rIn = 1.22 * scale;
     ctx.beginPath();
     for (let i = 0; i < 10; i++) {
       const ang = -Math.PI / 2 + (i * Math.PI) / 5;
@@ -867,11 +867,10 @@ function drawFinderOnCtx(
     ctx.closePath();
     ctx.fill();
   } else if (eyeInner === "heart") {
-    const hs = 1.72 * scale;
     ctx.beginPath();
-    ctx.moveTo(cx, cy + hs * 1.02);
-    ctx.bezierCurveTo(cx - hs * 1.65, cy + hs * 0.65, cx - hs * 1.20, cy - hs * 1.05, cx, cy - hs * 0.55);
-    ctx.bezierCurveTo(cx + hs * 1.20, cy - hs * 1.05, cx + hs * 1.65, cy + hs * 0.65, cx, cy + hs * 1.02);
+    ctx.moveTo(cx, cy + 1.45 * scale);
+    ctx.bezierCurveTo(cx - 1.50 * scale, cy + 0.85 * scale, cx - 1.50 * scale, cy - 1.45 * scale, cx, cy - 0.55 * scale);
+    ctx.bezierCurveTo(cx + 1.50 * scale, cy - 1.45 * scale, cx + 1.50 * scale, cy + 0.85 * scale, cx, cy + 1.45 * scale);
     ctx.closePath();
     ctx.fill();
   } else {
