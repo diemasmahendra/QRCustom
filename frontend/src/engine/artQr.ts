@@ -673,39 +673,211 @@ function analyzeConflicts(
   return { conflicts, priority, omitMask };
 }
 
+function traceAsymmetricLeafPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  rTL: number,
+  rTR: number,
+  rBR: number,
+  rBL: number
+) {
+  ctx.beginPath();
+  ctx.moveTo(x + rTL, y);
+  ctx.lineTo(x + w - rTR, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rTR);
+  ctx.lineTo(x + w, y + h - rBR);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rBR, y + h);
+  ctx.lineTo(x + rBL, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rBL);
+  ctx.lineTo(x, y + rTL);
+  ctx.quadraticCurveTo(x, y, x + rTL, y);
+  ctx.closePath();
+}
+
+function drawOuterFrameOnCtx(
+  ctx: CanvasRenderingContext2D,
+  targetPx: number,
+  design: DesignState
+) {
+  const frame = design.frameStyle ?? "none";
+  if (frame === "none") return;
+
+  const label = (design.frameText || "SCAN ME").trim().slice(0, 22);
+  const ink = design.ink;
+  const paper = design.paper;
+  const pad = targetPx * 0.024;
+  const bw = Math.max(2, targetPx * 0.012);
+  const r = targetPx * 0.036;
+  const barH = targetPx * 0.088;
+
+  ctx.save();
+  ctx.strokeStyle = ink;
+  ctx.fillStyle = ink;
+  ctx.lineWidth = bw;
+
+  if (frame === "phone") {
+    roundedRectPath(ctx, pad, pad * 0.7, targetPx - pad * 2, targetPx - pad * 1.4, r * 1.4);
+    ctx.stroke();
+    // Top speaker notch
+    roundedRectPath(ctx, targetPx * 0.4, pad * 1.15, targetPx * 0.2, bw * 1.4, bw);
+    ctx.fill();
+  } else {
+    roundedRectPath(ctx, pad, pad, targetPx - pad * 2, targetPx - pad * 2, r);
+    ctx.stroke();
+  }
+
+  if (label) {
+    const fontPx = Math.round(barH * 0.56);
+    ctx.font = `700 ${fontPx}px "Space Grotesk", "DM Sans", sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const textW = Math.min(targetPx * 0.62, Math.max(targetPx * 0.32, ctx.measureText(label).width + targetPx * 0.08));
+    const pillX = (targetPx - textW) / 2;
+
+    if (frame === "top") {
+      roundedRectPath(ctx, pillX, pad * 0.45, textW, barH * 0.78, r * 0.65);
+      ctx.fillStyle = ink;
+      ctx.fill();
+      ctx.fillStyle = paper;
+      ctx.fillText(label, targetPx / 2, pad * 0.45 + barH * 0.39);
+    } else if (frame === "balloon") {
+      const by = targetPx - pad - barH * 0.68;
+      roundedRectPath(ctx, pillX, by, textW, barH * 0.74, r * 0.85);
+      ctx.fillStyle = ink;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(targetPx / 2 - barH * 0.18, by + 1);
+      ctx.lineTo(targetPx / 2, by - barH * 0.22);
+      ctx.lineTo(targetPx / 2 + barH * 0.18, by + 1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = paper;
+      ctx.fillText(label, targetPx / 2, by + barH * 0.38);
+    } else if (frame === "ribbon") {
+      const ry = targetPx - pad - barH * 0.66;
+      const rw = textW + targetPx * 0.08;
+      const rx = (targetPx - rw) / 2;
+      ctx.fillStyle = ink;
+      ctx.fillRect(rx, ry, rw, barH * 0.72);
+      ctx.fillStyle = paper;
+      ctx.fillText(label, targetPx / 2, ry + barH * 0.37);
+    } else {
+      // bottom & phone
+      const by = targetPx - pad - barH * 0.65;
+      roundedRectPath(ctx, pillX, by, textW, barH * 0.76, r * 0.65);
+      ctx.fillStyle = ink;
+      ctx.fill();
+      ctx.fillStyle = paper;
+      ctx.fillText(label, targetPx / 2, by + barH * 0.39);
+    }
+  }
+
+  ctx.restore();
+}
+
 function drawFinderOnCtx(
   ctx: CanvasRenderingContext2D,
   ox: number,
   oy: number,
   scale: number,
   ink: string,
-  paper: string
+  paper: string,
+  eyeOuter: NonNullable<DesignState["eyeOuter"]> = "rounded",
+  eyeInner: NonNullable<DesignState["eyeInner"]> = "rounded"
 ) {
-  ctx.fillStyle = ink;
-  roundedRectPath(ctx, ox * scale, oy * scale, 7 * scale, 7 * scale, 1.55 * scale);
-  ctx.fill();
-
-  ctx.fillStyle = paper;
-  roundedRectPath(
-    ctx,
-    (ox + 1) * scale,
-    (oy + 1) * scale,
-    5 * scale,
-    5 * scale,
-    1.0 * scale
-  );
-  ctx.fill();
+  const x = ox * scale;
+  const y = oy * scale;
+  const s7 = 7 * scale;
+  const s5 = 5 * scale;
+  const s3 = 3 * scale;
 
   ctx.fillStyle = ink;
-  roundedRectPath(
-    ctx,
-    (ox + 2) * scale,
-    (oy + 2) * scale,
-    3 * scale,
-    3 * scale,
-    0.72 * scale
-  );
-  ctx.fill();
+  if (eyeOuter === "square") {
+    ctx.fillRect(x, y, s7, s7);
+    ctx.fillStyle = paper;
+    ctx.fillRect(x + scale, y + scale, s5, s5);
+  } else if (eyeOuter === "circle") {
+    ctx.beginPath();
+    ctx.arc(x + s7 / 2, y + s7 / 2, s7 / 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = paper;
+    ctx.beginPath();
+    ctx.arc(x + s7 / 2, y + s7 / 2, s5 / 2, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (eyeOuter === "leaf") {
+    traceAsymmetricLeafPath(ctx, x, y, s7, s7, 2.6 * scale, 0.4 * scale, 2.6 * scale, 0.4 * scale);
+    ctx.fill();
+    ctx.fillStyle = paper;
+    traceAsymmetricLeafPath(ctx, x + scale, y + scale, s5, s5, 1.8 * scale, 0.25 * scale, 1.8 * scale, 0.25 * scale);
+    ctx.fill();
+  } else if (eyeOuter === "drop") {
+    traceAsymmetricLeafPath(ctx, x, y, s7, s7, 2.8 * scale, 2.8 * scale, 0.4 * scale, 2.8 * scale);
+    ctx.fill();
+    ctx.fillStyle = paper;
+    traceAsymmetricLeafPath(ctx, x + scale, y + scale, s5, s5, 1.9 * scale, 1.9 * scale, 0.25 * scale, 1.9 * scale);
+    ctx.fill();
+  } else if (eyeOuter === "flower") {
+    traceAsymmetricLeafPath(ctx, x, y, s7, s7, 2.2 * scale, 2.2 * scale, 2.2 * scale, 0.5 * scale);
+    ctx.fill();
+    ctx.fillStyle = paper;
+    traceAsymmetricLeafPath(ctx, x + scale, y + scale, s5, s5, 1.5 * scale, 1.5 * scale, 1.5 * scale, 0.3 * scale);
+    ctx.fill();
+  } else {
+    roundedRectPath(ctx, x, y, s7, s7, 1.55 * scale);
+    ctx.fill();
+    ctx.fillStyle = paper;
+    roundedRectPath(ctx, x + scale, y + scale, s5, s5, 1.0 * scale);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = ink;
+  const ix = x + 2 * scale;
+  const iy = y + 2 * scale;
+  const cx = x + s7 / 2;
+  const cy = y + s7 / 2;
+  if (eyeInner === "square") {
+    ctx.fillRect(ix, iy, s3, s3);
+  } else if (eyeInner === "circle") {
+    ctx.beginPath();
+    ctx.arc(cx, cy, s3 / 2, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (eyeInner === "diamond") {
+    ctx.beginPath();
+    ctx.moveTo(cx, iy - 0.1 * scale);
+    ctx.lineTo(ix + s3 + 0.1 * scale, cy);
+    ctx.lineTo(cx, iy + s3 + 0.1 * scale);
+    ctx.lineTo(ix - 0.1 * scale, cy);
+    ctx.closePath();
+    ctx.fill();
+  } else if (eyeInner === "star") {
+    const rOut = 1.65 * scale;
+    const rIn = 0.72 * scale;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+      const r = i % 2 === 0 ? rOut : rIn;
+      const px = cx + Math.cos(ang) * r;
+      const py = cy + Math.sin(ang) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+  } else if (eyeInner === "heart") {
+    const hs = 1.35 * scale;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + hs * 0.95);
+    ctx.bezierCurveTo(cx - hs * 1.45, cy + hs * 0.1, cx - hs * 0.85, cy - hs * 1.05, cx, cy - hs * 0.32);
+    ctx.bezierCurveTo(cx + hs * 0.85, cy - hs * 1.05, cx + hs * 1.45, cy + hs * 0.1, cx, cy + hs * 0.95);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    roundedRectPath(ctx, ix, iy, s3, s3, 0.72 * scale);
+    ctx.fill();
+  }
 }
 
 function drawAlignmentOnCtx(
@@ -775,7 +947,7 @@ function drawGlyphModule(
   y: number,
   scale: number,
   glyphScale: number,
-  ink: string,
+  ink: string | CanvasGradient,
   moduleStyle: DesignState["moduleStyle"] = "sketch"
 ) {
   const h = hashCoord(x, y);
@@ -939,16 +1111,27 @@ export function renderArtQrToCanvas(
   }
 
   // Draw finders (always visible early during animation)
+  const finderInk = design.eyeColor || design.ink;
+  const eyeOuter = design.eyeOuter ?? "rounded";
+  const eyeInner = design.eyeInner ?? "rounded";
   if (modProg > 0.02) {
-    drawFinderOnCtx(ctx, 0, 0, scale, design.ink, design.paper);
-    drawFinderOnCtx(ctx, n - 7, 0, scale, design.ink, design.paper);
-    drawFinderOnCtx(ctx, 0, n - 7, scale, design.ink, design.paper);
+    drawFinderOnCtx(ctx, 0, 0, scale, finderInk, design.paper, eyeOuter, eyeInner);
+    drawFinderOnCtx(ctx, n - 7, 0, scale, finderInk, design.paper, eyeOuter, eyeInner);
+    drawFinderOnCtx(ctx, 0, n - 7, scale, finderInk, design.paper, eyeOuter, eyeInner);
     for (const [ax, ay] of aligns) {
       drawAlignmentOnCtx(ctx, ax, ay, scale, design.ink, design.paper, design.moduleStyle);
     }
   }
 
   // Draw dark modules (data + timing + format)
+  const moduleFill: string | CanvasGradient = design.ink2
+    ? (() => {
+        const g = ctx.createLinearGradient(0, 0, n * scale, n * scale);
+        g.addColorStop(0, design.ink);
+        g.addColorStop(1, design.ink2);
+        return g;
+      })()
+    : design.ink;
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
       if (isInsideFinder(x, y, n) || isInsideAlignment(x, y, aligns)) continue;
@@ -969,8 +1152,8 @@ export function renderArtQrToCanvas(
           const r = Math.min(0.45, 0.34 * glyphScale) * scale;
           const cx = (x + 0.5) * scale;
           const cy = (y + 0.5) * scale;
-          ctx.fillStyle = design.ink;
-          ctx.strokeStyle = design.ink;
+          ctx.fillStyle = moduleFill;
+          ctx.strokeStyle = moduleFill;
           ctx.beginPath();
           ctx.arc(cx, cy, r, 0, Math.PI * 2);
           ctx.fill();
@@ -995,7 +1178,7 @@ export function renderArtQrToCanvas(
             ctx.stroke();
           }
         } else {
-          drawGlyphModule(ctx, x, y, scale, glyphScale, design.ink, design.moduleStyle);
+          drawGlyphModule(ctx, x, y, scale, glyphScale, moduleFill, design.moduleStyle);
         }
       }
     }
@@ -1093,6 +1276,9 @@ export function renderArtQrToCanvas(
   }
 
   ctx.restore();
+  if (viewMode === "qr" && modProg > 0.85) {
+    drawOuterFrameOnCtx(ctx, targetPx, design);
+  }
 }
 
 /**

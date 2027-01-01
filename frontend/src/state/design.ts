@@ -1,6 +1,9 @@
 export type HandFontId = "Marker" | "Loop" | "Round" | "Tall" | "Pop" | "Slab";
 export type DoodleDensity = "few" | "some" | "lots";
 export type ModuleStyle = "sketch" | "marker" | "icons" | "emote" | "dots";
+export type FrameStyle = "none" | "bottom" | "top" | "balloon" | "ribbon" | "phone";
+export type EyeOuterStyle = "rounded" | "square" | "circle" | "leaf" | "drop" | "flower";
+export type EyeInnerStyle = "rounded" | "square" | "circle" | "diamond" | "star" | "heart";
 
 export const HAND_EMOJI_CHIPS = [
   "✨",
@@ -32,7 +35,13 @@ export interface DesignState {
   doodleThemeOverride?: "Romantic" | null;
   moduleStyle: ModuleStyle;
   ink: string;
+  ink2?: string | null;
   paper: string;
+  frameStyle?: FrameStyle;
+  frameText?: string;
+  eyeOuter?: EyeOuterStyle;
+  eyeInner?: EyeInnerStyle;
+  eyeColor?: string | null;
   originalGrid?: { modules: number[]; size: number } | null;
   androidFix?: boolean;
   qrisReadOnly?: boolean;
@@ -67,7 +76,13 @@ export const DEFAULT_DESIGN: DesignState = {
   doodleThemeOverride: null,
   moduleStyle: "sketch",
   ink: "#211933",
+  ink2: null,
   paper: "#ffffff",
+  frameStyle: "none",
+  frameText: "SCAN ME",
+  eyeOuter: "rounded",
+  eyeInner: "rounded",
+  eyeColor: null,
   originalGrid: null,
   androidFix: true,
   qrisReadOnly: false,

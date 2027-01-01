@@ -12,8 +12,8 @@ use qr_core::{
     qr::{generate_qr_matrix, EcLevel},
     qris::{build_qris_with_amount, parse_qris, QrisFee, QrisInfo},
     render::{
-        find_style_preset, render_art_qr_svg, DoodleDensity, HandFont, RenderModuleStyle,
-        RenderOptions, API_STYLE_PRESETS,
+        find_style_preset, render_art_qr_svg, DoodleDensity, EyeInnerStyle, EyeOuterStyle,
+        FrameStyle, HandFont, RenderModuleStyle, RenderOptions, API_STYLE_PRESETS,
     },
 };
 use serde::{Deserialize, Serialize};
@@ -238,7 +238,17 @@ struct QrRenderRequest {
     #[serde(default)]
     ink: Option<String>,
     #[serde(default)]
+    ink2: Option<String>,
+    #[serde(default)]
     paper: Option<String>,
+    #[serde(default)]
+    frame_style: Option<FrameStyle>,
+    #[serde(default)]
+    frame_text: Option<String>,
+    #[serde(default)]
+    eye_outer: Option<EyeOuterStyle>,
+    #[serde(default)]
+    eye_inner: Option<EyeInnerStyle>,
     #[serde(default)]
     style: Option<RenderModuleStyle>,
     #[serde(default)]
@@ -277,7 +287,17 @@ struct QrisRenderRequest {
     #[serde(default)]
     ink: Option<String>,
     #[serde(default)]
+    ink2: Option<String>,
+    #[serde(default)]
     paper: Option<String>,
+    #[serde(default)]
+    frame_style: Option<FrameStyle>,
+    #[serde(default)]
+    frame_text: Option<String>,
+    #[serde(default)]
+    eye_outer: Option<EyeOuterStyle>,
+    #[serde(default)]
+    eye_inner: Option<EyeInnerStyle>,
     #[serde(default)]
     style: Option<RenderModuleStyle>,
     #[serde(default)]
@@ -308,7 +328,12 @@ struct QrisRenderRequest {
 fn build_render_options(
     preset: Option<&str>,
     ink: Option<String>,
+    ink2: Option<String>,
     paper: Option<String>,
+    frame_style: Option<FrameStyle>,
+    frame_text: Option<String>,
+    eye_outer: Option<EyeOuterStyle>,
+    eye_inner: Option<EyeInnerStyle>,
     style: Option<RenderModuleStyle>,
     doodles: Option<bool>,
     doodle_density: Option<DoodleDensity>,
@@ -327,7 +352,12 @@ fn build_render_options(
     let resolved_hand = hand_text.or_else(|| p.and_then(|x| x.default_hand_text).map(str::to_string));
     RenderOptions {
         ink: ink.unwrap_or_else(|| p.map_or("#1b1920", |x| x.ink).to_string()),
+        ink2,
         paper: paper.unwrap_or_else(|| p.map_or("#ffffff", |x| x.paper).to_string()),
+        frame_style: frame_style.unwrap_or_default(),
+        frame_text,
+        eye_outer: eye_outer.unwrap_or_default(),
+        eye_inner: eye_inner.unwrap_or_default(),
         style: style.unwrap_or_else(|| p.map_or(RenderModuleStyle::Doodle, |x| x.style)),
         doodles: doodles.unwrap_or_else(|| p.map_or(true, |x| x.doodles)),
         doodle_density: doodle_density.unwrap_or_default(),
@@ -571,7 +601,12 @@ fn handle_qris_render(req: QrisRenderRequest, cacheable: bool) -> axum::response
     let opts = build_render_options(
         req.preset.as_deref(),
         req.ink,
+        req.ink2,
         req.paper,
+        req.frame_style,
+        req.frame_text,
+        req.eye_outer,
+        req.eye_inner,
         req.style,
         req.doodles,
         req.doodle_density,
@@ -612,7 +647,12 @@ async fn api_v1_qr_render_post(Json(req): Json<QrRenderRequest>) -> impl IntoRes
     let opts = build_render_options(
         req.preset.as_deref(),
         req.ink,
+        req.ink2,
         req.paper,
+        req.frame_style,
+        req.frame_text,
+        req.eye_outer,
+        req.eye_inner,
         req.style,
         req.doodles,
         req.doodle_density,
@@ -633,7 +673,12 @@ async fn api_v1_qr_render_get(Query(req): Query<QrRenderRequest>) -> impl IntoRe
     let opts = build_render_options(
         req.preset.as_deref(),
         req.ink,
+        req.ink2,
         req.paper,
+        req.frame_style,
+        req.frame_text,
+        req.eye_outer,
+        req.eye_inner,
         req.style,
         req.doodles,
         req.doodle_density,

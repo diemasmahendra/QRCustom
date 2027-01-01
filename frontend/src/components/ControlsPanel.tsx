@@ -7,6 +7,7 @@ import { autoHandText, type DesignState } from "../state/design";
 import { CharacterPicker } from "./CharacterPicker";
 import { HandwrittenControl } from "./HandwrittenControl";
 import { DoodleControl } from "./DoodleControl";
+import { FrameEyeControl } from "./FrameEyeControl";
 import { ColorControl } from "./ColorControl";
 
 interface ControlsPanelProps {
@@ -296,6 +297,9 @@ export function ControlsPanel({
 
       {/* 4. Doodle */}
       <DoodleControl design={design} lang={lang} onChange={onChange} />
+
+      {/* 4b. Bingkai, Mata QR & Gradasi (ScanQR styles) */}
+      <FrameEyeControl design={design} lang={lang} onChange={onChange} />
 
       {/* 5. Warna tinta & kertas */}
       <ColorControl design={design} lang={lang} onChange={onChange} onOpenPicker={onOpenColorPicker} />

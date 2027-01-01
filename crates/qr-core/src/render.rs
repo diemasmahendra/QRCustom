@@ -37,6 +37,42 @@ pub enum HandFont {
     Slab,
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum EyeOuterStyle {
+    #[default]
+    Rounded,
+    Square,
+    Circle,
+    Leaf,
+    Drop,
+    Flower,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum EyeInnerStyle {
+    #[default]
+    Rounded,
+    Square,
+    Circle,
+    Diamond,
+    Star,
+    Heart,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum FrameStyle {
+    #[default]
+    None,
+    Bottom,
+    Top,
+    Balloon,
+    Ribbon,
+    Phone,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct StylePresetInfo {
     pub id: &'static str,
@@ -75,8 +111,18 @@ pub fn find_style_preset(id: &str) -> Option<&'static StylePresetInfo> {
 pub struct RenderOptions {
     #[serde(default = "default_ink")]
     pub ink: String,
+    #[serde(default)]
+    pub ink2: Option<String>,
     #[serde(default = "default_paper")]
     pub paper: String,
+    #[serde(default)]
+    pub frame_style: FrameStyle,
+    #[serde(default)]
+    pub frame_text: Option<String>,
+    #[serde(default)]
+    pub eye_outer: EyeOuterStyle,
+    #[serde(default)]
+    pub eye_inner: EyeInnerStyle,
     #[serde(default)]
     pub style: RenderModuleStyle,
     #[serde(default = "default_true")]
@@ -133,7 +179,12 @@ impl Default for RenderOptions {
     fn default() -> Self {
         Self {
             ink: default_ink(),
+            ink2: None,
             paper: default_paper(),
+            frame_style: FrameStyle::None,
+            frame_text: None,
+            eye_outer: EyeOuterStyle::Rounded,
+            eye_inner: EyeInnerStyle::Rounded,
             style: RenderModuleStyle::default(),
             doodles: true,
             seed: default_seed(),
@@ -182,42 +233,101 @@ fn is_in_finder(x: usize, y: usize, n: usize) -> bool {
     (x < 7 && y < 7) || (x >= n.saturating_sub(7) && y < 7) || (x < 7 && y >= n.saturating_sub(7))
 }
 
-fn draw_finder_svg(out: &mut String, fx: f64, fy: f64, ink: &str, paper: &str, classic: bool) {
-    if classic {
-        let _ = writeln!(
-            out,
-            r#"<rect x="{fx:.2}" y="{fy:.2}" width="7" height="7" fill="{ink}"/>"#
-        );
-        let _ = writeln!(
-            out,
-            r#"<rect x="{:.2}" y="{:.2}" width="5" height="5" fill="{paper}"/>"#,
-            fx + 1.0,
-            fy + 1.0
-        );
-        let _ = writeln!(
-            out,
-            r#"<rect x="{:.2}" y="{:.2}" width="3" height="3" fill="{ink}"/>"#,
-            fx + 2.0,
-            fy + 2.0
-        );
-    } else {
-        let _ = writeln!(
-            out,
-            r#"<rect x="{fx:.2}" y="{fy:.2}" width="7" height="7" rx="1.65" fill="{ink}"/>"#
-        );
-        let _ = writeln!(
-            out,
-            r#"<rect x="{:.2}" y="{:.2}" width="5" height="5" rx="1.05" fill="{paper}"/>"#,
-            fx + 1.0,
-            fy + 1.0
-        );
-        let _ = writeln!(
-            out,
-            r#"<rect x="{:.2}" y="{:.2}" width="3" height="3" rx="0.72" fill="{ink}"/>"#,
-            fx + 2.0,
-            fy + 2.0
-        );
+fn draw_finder_svg(
+    out: &mut String,
+    fx: f64,
+    fy: f64,
+    ink: &str,
+    paper: &str,
+    classic: bool,
+    eye_outer: EyeOuterStyle,
+    eye_inner: EyeInnerStyle,
+) {
+    let outer = if classic { EyeOuterStyle::Square } else { eye_outer };
+    let inner = if classic { EyeInnerStyle::Square } else { eye_inner };
+
+    match outer {
+        EyeOuterStyle::Square => {
+            let _ = writeln!(out, r#"<rect x="{fx:.2}" y="{fy:.2}" width="7" height="7" fill="{ink}"/>"#);
+            let _ = writeln!(out, r#"<rect x="{:.2}" y="{:.2}" width="5" height="5" fill="{paper}"/>"#, fx + 1.0, fy + 1.0);
+        }
+        EyeOuterStyle::Circle => {
+            let cx = fx + 3.5;
+            let cy = fy + 3.5;
+            let _ = writeln!(out, r#"<circle cx="{cx:.2}" cy="{cy:.2}" r="3.5" fill="{ink}"/>"#);
+            let _ = writeln!(out, r#"<circle cx="{cx:.2}" cy="{cy:.2}" r="2.5" fill="{paper}"/>"#);
+        }
+        EyeOuterStyle::Leaf => {
+            let _ = writeln!(out, r#"<path d="M {:.2} {fy:.2} H {:.2} V {:.2} Q {:.2} {:.2} {:.2} {:.2} H {fx:.2} V {:.2} Q {fx:.2} {fy:.2} {:.2} {fy:.2} Z" fill="{ink}"/>"#, fx + 2.6, fx + 7.0, fy + 4.4, fx + 7.0, fy + 7.0, fx + 4.4, fy + 7.0, fy + 2.6, fx + 2.6);
+            let _ = writeln!(out, r#"<path d="M {:.2} {:.2} H {:.2} V {:.2} Q {:.2} {:.2} {:.2} {:.2} H {:.2} V {:.2} Q {:.2} {:.2} {:.2} {:.2} Z" fill="{paper}"/>"#, fx + 2.8, fy + 1.0, fx + 6.0, fy + 4.2, fx + 6.0, fy + 6.0, fx + 4.2, fy + 6.0, fx + 1.0, fy + 2.8, fx + 1.0, fy + 1.0, fx + 2.8, fy + 1.0);
+        }
+        EyeOuterStyle::Drop => {
+            let _ = writeln!(out, r#"<path d="M {:.2} {fy:.2} H {:.2} Q {:.2} {fy:.2} {:.2} {:.2} V {:.2} H {:.2} Q {fx:.2} {:.2} {fx:.2} {:.2} V {:.2} Q {fx:.2} {fy:.2} {:.2} {fy:.2} Z" fill="{ink}"/>"#, fx + 2.8, fx + 4.2, fx + 7.0, fx + 7.0, fy + 2.8, fy + 7.0, fx + 2.8, fy + 7.0, fy + 4.2, fy + 2.8, fx + 2.8);
+            let _ = writeln!(out, r#"<rect x="{:.2}" y="{:.2}" width="5" height="5" rx="1.4" fill="{paper}"/>"#, fx + 1.0, fy + 1.0);
+        }
+        EyeOuterStyle::Flower => {
+            let _ = writeln!(out, r#"<rect x="{fx:.2}" y="{fy:.2}" width="7" height="7" rx="2.4" fill="{ink}"/>"#);
+            let _ = writeln!(out, r#"<rect x="{:.2}" y="{:.2}" width="5" height="5" rx="1.6" fill="{paper}"/>"#, fx + 1.0, fy + 1.0);
+        }
+        EyeOuterStyle::Rounded => {
+            let _ = writeln!(out, r#"<rect x="{fx:.2}" y="{fy:.2}" width="7" height="7" rx="1.65" fill="{ink}"/>"#);
+            let _ = writeln!(out, r#"<rect x="{:.2}" y="{:.2}" width="5" height="5" rx="1.05" fill="{paper}"/>"#, fx + 1.0, fy + 1.0);
+        }
     }
+
+    let ix = fx + 2.0;
+    let iy = fy + 2.0;
+    let cx = fx + 3.5;
+    let cy = fy + 3.5;
+    match inner {
+        EyeInnerStyle::Square => {
+            let _ = writeln!(out, r#"<rect x="{ix:.2}" y="{iy:.2}" width="3" height="3" fill="{ink}"/>"#);
+        }
+        EyeInnerStyle::Circle => {
+            let _ = writeln!(out, r#"<circle cx="{cx:.2}" cy="{cy:.2}" r="1.5" fill="{ink}"/>"#);
+        }
+        EyeInnerStyle::Diamond => {
+            let _ = writeln!(out, r#"<polygon points="{cx:.2},{:.2} {:.2},{cy:.2} {cx:.2},{:.2} {:.2},{cy:.2}" fill="{ink}"/>"#, iy - 0.1, ix + 3.1, iy + 3.1, ix - 0.1);
+        }
+        EyeInnerStyle::Star => {
+            let _ = writeln!(out, r#"<polygon points="{cx:.2},{:.2} {:.2},{:.2} {:.2},{:.2} {:.2},{:.2} {:.2},{:.2}" fill="{ink}"/>"#, cy - 1.65, cx + 1.0, cy + 1.35, cx - 1.55, cy - 0.48, cx + 1.55, cy - 0.48, cx - 1.0, cy + 1.35);
+        }
+        EyeInnerStyle::Heart => {
+            let _ = writeln!(out, r#"<path d="M {cx:.2} {:.2} C {:.2} {:.2}, {:.2} {:.2}, {cx:.2} {:.2} C {:.2} {:.2}, {:.2} {:.2}, {cx:.2} {:.2} Z" fill="{ink}"/>"#, cy + 1.35, cx - 2.0, cy + 0.15, cx - 1.15, cy - 1.45, cy - 0.45, cx + 1.15, cy - 1.45, cx + 2.0, cy + 0.15, cy + 1.35);
+        }
+        EyeInnerStyle::Rounded => {
+            let _ = writeln!(out, r#"<rect x="{ix:.2}" y="{iy:.2}" width="3" height="3" rx="0.72" fill="{ink}"/>"#);
+        }
+    }
+}
+
+fn draw_outer_frame_svg(out: &mut String, total: f64, frame: FrameStyle, label: Option<&str>, ink: &str, paper: &str) {
+    if frame == FrameStyle::None {
+        return;
+    }
+    let pad = total * 0.024;
+    let bw = (total * 0.012).max(0.42);
+    let r = total * 0.036;
+    let text = label.map(str::trim).filter(|s| !s.is_empty()).unwrap_or("SCAN ME");
+    let _ = writeln!(
+        out,
+        r#"<rect x="{pad:.2}" y="{pad:.2}" width="{:.2}" height="{:.2}" rx="{r:.2}" fill="none" stroke="{ink}" stroke-width="{bw:.2}"/>"#,
+        total - pad * 2.0,
+        total - pad * 2.0
+    );
+    let bar_h = total * 0.082;
+    let text_w = (text.chars().count() as f64 * (bar_h * 0.48) + total * 0.08).clamp(total * 0.30, total * 0.64);
+    let pill_x = (total - text_w) * 0.5;
+    let pill_y = match frame {
+        FrameStyle::Top => pad * 0.4,
+        _ => total - pad - bar_h * 0.66,
+    };
+    let _ = writeln!(
+        out,
+        r#"<rect x="{pill_x:.2}" y="{pill_y:.2}" width="{text_w:.2}" height="{bar_h:.2}" rx="{:.2}" fill="{ink}"/>"#,
+        r * 0.65
+    );
+    draw_inline_hand_text_svg(out, text, HandFont::Slab, pill_x + 0.4, pill_y + 0.25, text_w - 0.8, bar_h - 0.5, paper, ink);
 }
 
 /// Vector stroke segments in a normalized 4x6 cell (x: 0..4, y: 0..6) for fontless SVG/PNG captions.
@@ -526,6 +636,7 @@ pub fn render_art_qr_svg(
     let px_w = opts.size.clamp(200, 2048);
 
     let ink = sanitize_hex(&opts.ink, "#1b1920");
+    let ink2 = opts.ink2.as_deref().map(|h| sanitize_hex(h, &ink));
     let paper = sanitize_hex(&opts.paper, "#ffffff");
 
     let mut out = String::with_capacity(16384);
@@ -533,6 +644,17 @@ pub fn render_art_qr_svg(
         out,
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="{px_w}" height="{px_w}" viewBox="0 0 {total:.1} {total:.1}" shape-rendering="geometricPrecision">"##
     );
+    if let Some(ref g2) = ink2 {
+        let _ = writeln!(
+            out,
+            r#"<defs><linearGradient id="qrGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="{ink}"/><stop offset="100%" stop-color="{g2}"/></linearGradient></defs>"#
+        );
+    }
+    let mod_ink: String = if ink2.is_some() {
+        "url(#qrGrad)".to_string()
+    } else {
+        ink.clone()
+    };
     let _ = writeln!(
         out,
         r#"<rect x="0" y="0" width="{total:.1}" height="{total:.1}" fill="{paper}"/>"#
@@ -542,9 +664,10 @@ pub fn render_art_qr_svg(
     let q = quiet as f64;
 
     // 3 Finder patterns
-    draw_finder_svg(&mut out, q, q, &ink, &paper, classic);
-    draw_finder_svg(&mut out, q + (n - 7) as f64, q, &ink, &paper, classic);
-    draw_finder_svg(&mut out, q, q + (n - 7) as f64, &ink, &paper, classic);
+    draw_finder_svg(&mut out, q, q, &ink, &paper, classic, opts.eye_outer, opts.eye_inner);
+    draw_finder_svg(&mut out, q + (n - 7) as f64, q, &ink, &paper, classic, opts.eye_outer, opts.eye_inner);
+    draw_finder_svg(&mut out, q, q + (n - 7) as f64, &ink, &paper, classic, opts.eye_outer, opts.eye_inner);
+    let ink = mod_ink;
 
     // Data & other modules
     for y in 0..n {
@@ -828,6 +951,8 @@ pub fn render_art_qr_svg(
             &paper,
         );
     }
+
+    draw_outer_frame_svg(&mut out, total, opts.frame_style, opts.frame_text.as_deref(), &opts.ink, &paper);
 
     let _ = writeln!(out, "</svg>");
     Ok((out, art))
