@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Check, Code2, Copy, ExternalLink, Play, X } from "lucide-react";
 import { CHARACTERS } from "../../assets/characters";
 import type { Lang } from "../../i18n/strings";
-import type { DesignState } from "../../state/design";
+import { STYLE_PRESETS, type DesignState } from "../../state/design";
 
 interface ApiDocsModalProps {
   lang: Lang;
@@ -29,20 +29,22 @@ export function ApiDocsModal({ lang, design, onClose }: ApiDocsModalProps) {
   const [testStyle, setTestStyle] = useState(initialStyle);
   const [testCaption, setTestCaption] = useState(design.handOn ? design.handText : "SCAN ME!");
   const [testCharacter, setTestCharacter] = useState(design.characterOn ? design.characterId : "hana");
+  const [testPreset, setTestPreset] = useState("none");
   const [previewSvg, setPreviewSvg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost:8080";
 
+  const presetLine = testPreset !== "none" ? `,"preset":"${testPreset}"` : "";
   const snippets: Record<SnippetTab, string> = {
-    curl: `# Render custom QR + caption (PNG)
+    curl: `# Render custom QR + preset/karakter/caption (PNG)
 curl -X POST "${origin}/api/v1/qr/render" \\
   -H "Content-Type: application/json" \\
-  -d '{"data":"https://example.com/","format":"png","style":"${testStyle}","ink":"${design.ink}","paper":"${design.paper}","hand_text":"SCAN ME!","size":720}' \\
+  -d '{"data":"https://example.com/","format":"png"${presetLine},"style":"${testStyle}","ink":"${design.ink}","paper":"${design.paper}","hand_text":"SCAN ME!","size":720}' \\
   --output qr-custom.png
 
-# Render QRIS dinamis Rp 25.000 + stiker karakter via GET
-curl "${origin}/api/v1/qris/render?raw=000201010211...&amount=25000&format=png&style=doodle&character_id=${testCharacter}&hand_text=BAYAR%20DI%20SINI!" \\
+# Render QRIS dinamis Rp 25.000 dengan preset "kawaii" via GET
+curl "${origin}/api/v1/qris/render?raw=000201010211...&amount=25000&format=png&preset=kawaii&hand_text=BAYAR%20DI%20SINI!" \\
   --output qris-25k.png`,
     js: `// Render QR atau QRIS langsung jadi Blob PNG / SVG
 const res = await fetch("${origin}/api/v1/qr/render", {
@@ -51,7 +53,8 @@ const res = await fetch("${origin}/api/v1/qr/render", {
   body: JSON.stringify({
     data: "${testData.replace(/"/g, '\\"')}",
     format: "png", // "png" | "svg" | "json"
-    style: "${testStyle}", // "doodle" | "marker" | "icons" | "emote" | "dots" | "classic"
+    ${testPreset !== "none" ? `preset: "${testPreset}", // ` : `// preset: "kawaii" | "romantic" | "midnight" | "nusantara",
+    `}style: "${testStyle}", // "doodle" | "marker" | "icons" | "emote" | "dots" | "classic"
     ink: "${design.ink}",
     paper: "${design.paper}",
     character_id: "${testCharacter}",
@@ -103,24 +106,32 @@ with open("qris-custom.png", "wb") as f:
         ? {
             raw: trimmed,
             format: "svg",
-            style: testStyle,
-            ink: design.ink,
-            paper: design.paper,
-            doodles: design.doodlesOn,
+            ...(testPreset !== "none"
+              ? { preset: testPreset }
+              : {
+                  style: testStyle,
+                  ink: design.ink,
+                  paper: design.paper,
+                  doodles: design.doodlesOn,
+                  character_id: testCharacter === "none" ? undefined : testCharacter,
+                }),
             seed: design.doodleSeed,
-            character_id: testCharacter === "none" ? undefined : testCharacter,
             hand_text: testCaption.trim() || undefined,
             size: 320,
           }
         : {
             data: trimmed,
             format: "svg",
-            style: testStyle,
-            ink: design.ink,
-            paper: design.paper,
-            doodles: design.doodlesOn,
+            ...(testPreset !== "none"
+              ? { preset: testPreset }
+              : {
+                  style: testStyle,
+                  ink: design.ink,
+                  paper: design.paper,
+                  doodles: design.doodlesOn,
+                  character_id: testCharacter === "none" ? undefined : testCharacter,
+                }),
             seed: design.doodleSeed,
-            character_id: testCharacter === "none" ? undefined : testCharacter,
             hand_text: testCaption.trim() || undefined,
             size: 320,
           };
@@ -193,7 +204,7 @@ with open("qris-custom.png", "wb") as f:
           {[
             { method: "POST / GET", path: "/api/v1/qr/render", desc: lang === "en" ? "Render custom QR" : "Render QR custom" },
             { method: "POST / GET", path: "/api/v1/qris/render", desc: lang === "en" ? "Dynamic QRIS + style" : "QRIS dinamis + style" },
-            { method: "POST", path: "/api/qris/parse", desc: lang === "en" ? "Read QRIS merchant" : "Baca info merchant QRIS" },
+            { method: "GET", path: "/api/v1/styles", desc: lang === "en" ? "List style presets" : "Daftar preset gaya QR" },
           ].map((ep) => (
             <div
               key={ep.path}
@@ -292,6 +303,26 @@ with open("qris-custom.png", "wb") as f:
               {CHARACTERS.map((ch) => (
                 <option key={ch.id} value={ch.id}>
                   {ch.name} ({ch.theme})
+                </option>
+              ))}
+            </select>
+            <select
+              value={testPreset}
+              onChange={(e) => setTestPreset(e.target.value)}
+              style={{
+                border: "1.5px solid var(--border)",
+                borderRadius: 9,
+                padding: "6px 10px",
+                background: "var(--card-bg)",
+                color: "var(--ink)",
+                fontSize: 13,
+                fontWeight: 600,
+              }}
+            >
+              <option value="none">Preset Gaya: Custom</option>
+              {STYLE_PRESETS.slice(0, 14).map((p) => (
+                <option key={p.id} value={p.id}>
+                  Preset: {p.name}
                 </option>
               ))}
             </select>

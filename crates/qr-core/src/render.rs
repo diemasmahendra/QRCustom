@@ -16,6 +16,40 @@ pub enum RenderModuleStyle {
     Classic,
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct StylePresetInfo {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub style: RenderModuleStyle,
+    pub ink: &'static str,
+    pub paper: &'static str,
+    pub character_id: Option<&'static str>,
+    pub doodles: bool,
+    pub default_hand_text: Option<&'static str>,
+}
+
+pub const API_STYLE_PRESETS: &[StylePresetInfo] = &[
+    StylePresetInfo { id: "kawaii", name: "Kawaii", style: RenderModuleStyle::Doodle, ink: "#3b1f47", paper: "#ffe4ec", character_id: Some("momo"), doodles: true, default_hand_text: None },
+    StylePresetInfo { id: "minimal", name: "Minimal", style: RenderModuleStyle::Classic, ink: "#211933", paper: "#ffffff", character_id: None, doodles: false, default_hand_text: None },
+    StylePresetInfo { id: "pastel", name: "Pastel", style: RenderModuleStyle::Doodle, ink: "#1c3f35", paper: "#dff7ec", character_id: Some("kelinci"), doodles: true, default_hand_text: None },
+    StylePresetInfo { id: "sketchbook", name: "Sketchbook", style: RenderModuleStyle::Doodle, ink: "#211933", paper: "#fff4d6", character_id: Some("hana"), doodles: true, default_hand_text: None },
+    StylePresetInfo { id: "romantic", name: "Romantic", style: RenderModuleStyle::Doodle, ink: "#7a1d3a", paper: "#ffe4ec", character_id: Some("hana"), doodles: true, default_hand_text: None },
+    StylePresetInfo { id: "midnight", name: "Midnight", style: RenderModuleStyle::Doodle, ink: "#1b2559", paper: "#e8edff", character_id: Some("bulan"), doodles: true, default_hand_text: None },
+    StylePresetInfo { id: "emoji-party", name: "Emoji Party", style: RenderModuleStyle::Emote, ink: "#3a2a14", paper: "#fff7dc", character_id: Some("sora"), doodles: true, default_hand_text: Some("SCAN ME!") },
+    StylePresetInfo { id: "kafe", name: "Kafe", style: RenderModuleStyle::Dots, ink: "#4a2c17", paper: "#fbf3e8", character_id: Some("eskopi"), doodles: true, default_hand_text: Some("NGOPI DULU") },
+    StylePresetInfo { id: "nusantara", name: "Nusantara", style: RenderModuleStyle::Doodle, ink: "#7c2d12", paper: "#fff4ec", character_id: Some("komodo"), doodles: true, default_hand_text: Some("HALO INDONESIA!") },
+    StylePresetInfo { id: "ocean", name: "Ocean", style: RenderModuleStyle::Dots, ink: "#0c3c5e", paper: "#eef9ff", character_id: Some("paus"), doodles: true, default_hand_text: None },
+    StylePresetInfo { id: "forest", name: "Forest", style: RenderModuleStyle::Doodle, ink: "#14412a", paper: "#f3faef", character_id: Some("rubah"), doodles: true, default_hand_text: None },
+    StylePresetInfo { id: "spooky", name: "Spooky", style: RenderModuleStyle::Doodle, ink: "#2e1065", paper: "#f5f0ff", character_id: Some("hantu"), doodles: true, default_hand_text: Some("BOO! SCAN ME") },
+    StylePresetInfo { id: "fruity", name: "Fruity", style: RenderModuleStyle::Emote, ink: "#5f1020", paper: "#fff5f5", character_id: Some("stroberi"), doodles: true, default_hand_text: None },
+    StylePresetInfo { id: "gamer", name: "Gamer", style: RenderModuleStyle::Icons, ink: "#064e3b", paper: "#e0f7ef", character_id: Some("gamepad"), doodles: true, default_hand_text: Some("PLAYER ONE") },
+];
+
+pub fn find_style_preset(id: &str) -> Option<&'static StylePresetInfo> {
+    let key = id.trim().to_ascii_lowercase();
+    API_STYLE_PRESETS.iter().find(|p| p.id == key)
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RenderOptions {
     #[serde(default = "default_ink")]

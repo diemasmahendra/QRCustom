@@ -11,7 +11,9 @@ use qr_core::{
     color::assess_scannability,
     qr::{generate_qr_matrix, EcLevel},
     qris::{build_qris_with_amount, parse_qris, QrisFee, QrisInfo},
-    render::{render_art_qr_svg, RenderModuleStyle, RenderOptions},
+    render::{
+        find_style_preset, render_art_qr_svg, RenderModuleStyle, RenderOptions, API_STYLE_PRESETS,
+    },
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -118,6 +120,7 @@ async fn health(State(state): State<ApiState>) -> impl IntoResponse {
         "api_key_required": state.api_key.is_some(),
         "rate_limit_per_min": RATE_LIMIT_MAX,
         "v1_endpoints": [
+            "GET /api/v1/styles",
             "GET /api/v1/qr/render",
             "POST /api/v1/qr/render",
             "GET /api/v1/qris/render",
@@ -229,14 +232,16 @@ struct QrRenderRequest {
     data: String,
     #[serde(default)]
     format: RenderFormat,
-    #[serde(default = "default_ink")]
-    ink: String,
-    #[serde(default = "default_paper")]
-    paper: String,
     #[serde(default)]
-    style: RenderModuleStyle,
-    #[serde(default = "default_true")]
-    doodles: bool,
+    preset: Option<String>,
+    #[serde(default)]
+    ink: Option<String>,
+    #[serde(default)]
+    paper: Option<String>,
+    #[serde(default)]
+    style: Option<RenderModuleStyle>,
+    #[serde(default)]
+    doodles: Option<bool>,
     #[serde(default = "default_seed")]
     seed: u32,
     #[serde(default = "default_size")]
@@ -256,14 +261,16 @@ struct QrisRenderRequest {
     fee: Option<QrisFee>,
     #[serde(default)]
     format: RenderFormat,
-    #[serde(default = "default_ink")]
-    ink: String,
-    #[serde(default = "default_paper")]
-    paper: String,
     #[serde(default)]
-    style: RenderModuleStyle,
-    #[serde(default = "default_true")]
-    doodles: bool,
+    preset: Option<String>,
+    #[serde(default)]
+    ink: Option<String>,
+    #[serde(default)]
+    paper: Option<String>,
+    #[serde(default)]
+    style: Option<RenderModuleStyle>,
+    #[serde(default)]
+    doodles: Option<bool>,
     #[serde(default = "default_seed")]
     seed: u32,
     #[serde(default = "default_size")]
@@ -276,14 +283,40 @@ struct QrisRenderRequest {
     character_id: Option<String>,
 }
 
-fn default_ink() -> String {
-    "#1b1920".to_string()
+fn build_render_options(
+    preset: Option<&str>,
+    ink: Option<String>,
+    paper: Option<String>,
+    style: Option<RenderModuleStyle>,
+    doodles: Option<bool>,
+    seed: u32,
+    size: u32,
+    ec_level: EcLevel,
+    hand_text: Option<String>,
+    character_id: Option<String>,
+) -> RenderOptions {
+    let p = preset.and_then(find_style_preset);
+    let resolved_char = character_id.or_else(|| p.and_then(|x| x.character_id).map(str::to_string));
+    let resolved_hand = hand_text.or_else(|| p.and_then(|x| x.default_hand_text).map(str::to_string));
+    RenderOptions {
+        ink: ink.unwrap_or_else(|| p.map_or("#1b1920", |x| x.ink).to_string()),
+        paper: paper.unwrap_or_else(|| p.map_or("#ffffff", |x| x.paper).to_string()),
+        style: style.unwrap_or_else(|| p.map_or(RenderModuleStyle::Doodle, |x| x.style)),
+        doodles: doodles.unwrap_or_else(|| p.map_or(true, |x| x.doodles)),
+        seed,
+        size,
+        ec_level,
+        hand_text: resolved_hand,
+        character_id: resolved_char.clone(),
+        character_data_uri: load_character_data_uri(resolved_char.as_deref()),
+    }
 }
-fn default_paper() -> String {
-    "#ffffff".to_string()
-}
-fn default_true() -> bool {
-    true
+
+async fn api_v1_styles() -> impl IntoResponse {
+    Json(serde_json::json!({
+        "presets": API_STYLE_PRESETS,
+        "module_styles": ["doodle", "marker", "icons", "emote", "dots", "classic"]
+    }))
 }
 fn default_seed() -> u32 {
     42
@@ -410,18 +443,18 @@ fn handle_qris_render(req: QrisRenderRequest, cacheable: bool) -> axum::response
         Ok(info) => info,
         Err(e) => return api_error(StatusCode::BAD_REQUEST, e).into_response(),
     };
-    let opts = RenderOptions {
-        ink: req.ink,
-        paper: req.paper,
-        style: req.style,
-        doodles: req.doodles,
-        seed: req.seed,
-        size: req.size,
-        ec_level: req.ec_level,
-        hand_text: req.hand_text,
-        character_id: req.character_id.clone(),
-        character_data_uri: load_character_data_uri(req.character_id.as_deref()),
-    };
+    let opts = build_render_options(
+        req.preset.as_deref(),
+        req.ink,
+        req.paper,
+        req.style,
+        req.doodles,
+        req.seed,
+        req.size,
+        req.ec_level,
+        req.hand_text,
+        req.character_id,
+    );
 
     if req.format == RenderFormat::Json {
         let (svg, art) = match render_art_qr_svg(&payload, &opts) {
@@ -446,34 +479,34 @@ fn handle_qris_render(req: QrisRenderRequest, cacheable: bool) -> axum::response
 }
 
 async fn api_v1_qr_render_post(Json(req): Json<QrRenderRequest>) -> impl IntoResponse {
-    let opts = RenderOptions {
-        ink: req.ink,
-        paper: req.paper,
-        style: req.style,
-        doodles: req.doodles,
-        seed: req.seed,
-        size: req.size,
-        ec_level: req.ec_level,
-        hand_text: req.hand_text,
-        character_id: req.character_id.clone(),
-        character_data_uri: load_character_data_uri(req.character_id.as_deref()),
-    };
+    let opts = build_render_options(
+        req.preset.as_deref(),
+        req.ink,
+        req.paper,
+        req.style,
+        req.doodles,
+        req.seed,
+        req.size,
+        req.ec_level,
+        req.hand_text,
+        req.character_id,
+    );
     render_qr_response(&req.data, opts, req.format, false)
 }
 
 async fn api_v1_qr_render_get(Query(req): Query<QrRenderRequest>) -> impl IntoResponse {
-    let opts = RenderOptions {
-        ink: req.ink,
-        paper: req.paper,
-        style: req.style,
-        doodles: req.doodles,
-        seed: req.seed,
-        size: req.size,
-        ec_level: req.ec_level,
-        hand_text: req.hand_text,
-        character_id: req.character_id.clone(),
-        character_data_uri: load_character_data_uri(req.character_id.as_deref()),
-    };
+    let opts = build_render_options(
+        req.preset.as_deref(),
+        req.ink,
+        req.paper,
+        req.style,
+        req.doodles,
+        req.seed,
+        req.size,
+        req.ec_level,
+        req.hand_text,
+        req.character_id,
+    );
     render_qr_response(&req.data, opts, req.format, true)
 }
 
@@ -510,6 +543,7 @@ async fn main() {
         .allow_headers(Any);
 
     let v1_routes = Router::new()
+        .route("/styles", get(api_v1_styles))
         .route(
             "/qr/render",
             get(api_v1_qr_render_get).post(api_v1_qr_render_post),
