@@ -1391,6 +1391,7 @@ export async function buildArtQr(design: DesignState): Promise<ArtBuildResult> {
       size: art.size,
       mustMatchMask: art.function_mask,
       repairMask: repair,
+      quietModules: design.frameStyle && design.frameStyle !== "none" ? 7.5 : QUIET_MODULES,
     });
     candidate.scan = scan;
 

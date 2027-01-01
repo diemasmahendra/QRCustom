@@ -87,6 +87,7 @@ export function runScanChecks(
     size: number;
     mustMatchMask?: Uint8Array | number[];
     repairMask?: Uint8Array | number[];
+    quietModules?: number;
   }
 ): ScanCheckSummary {
   const target = expectedPayload.trim();
@@ -136,7 +137,8 @@ export function runScanChecks(
             sourceGrid.modules,
             sourceGrid.size,
             sourceGrid.mustMatchMask,
-            sourceGrid.repairMask
+            sourceGrid.repairMask,
+            sourceGrid.quietModules ?? 4
           )
         : true,
       decoded: sourceGrid ? "Grid cocok" : null,
