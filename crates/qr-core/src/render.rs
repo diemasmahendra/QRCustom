@@ -341,6 +341,50 @@ fn boxes_overlap(a: (f64, f64, f64, f64), b: (f64, f64, f64, f64), pad: f64) -> 
     a.0 < b.0 + b.2 + pad && a.0 + a.2 + pad > b.0 && a.1 < b.1 + b.3 + pad && a.1 + a.3 + pad > b.1
 }
 
+/// Checks that erasing modules inside `char_box` and `hand_box` stays strictly within
+/// Reed-Solomon `block_budget` (with a 2-codeword safety margin) for every block.
+fn fits_ec_budget(
+    art: &ArtQr,
+    char_box: Option<(f64, f64, f64, f64)>,
+    hand_box: Option<(f64, f64, f64, f64)>,
+) -> bool {
+    let n = art.size;
+    let num_blocks = art.block_budget.len();
+    let mut err_cws: Vec<std::collections::HashSet<i32>> = vec![Default::default(); num_blocks];
+
+    let boxes = [char_box, hand_box];
+    for b_opt in boxes.iter().flatten() {
+        let &(bx, by, bw, bh) = b_opt;
+        let x0 = (bx - 0.25).floor().max(0.0) as usize;
+        let y0 = (by - 0.25).floor().max(0.0) as usize;
+        let x1 = (bx + bw + 0.25).ceil().min(n as f64) as usize;
+        let y1 = (by + bh + 0.25).ceil().min(n as f64) as usize;
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let idx = y * n + x;
+                if is_in_finder(x, y, n) || art.function_mask[idx] != 0 {
+                    return false;
+                }
+                let cw = art.codeword_map[idx];
+                if cw >= 0 {
+                    let blk = art.codeword_block[cw as usize] as usize;
+                    if blk < num_blocks {
+                        err_cws[blk].insert(cw);
+                    }
+                }
+            }
+        }
+    }
+
+    for blk in 0..num_blocks {
+        let safe_budget = art.block_budget[blk].saturating_sub(2) as usize;
+        if err_cws[blk].len() > safe_budget {
+            return false;
+        }
+    }
+    true
+}
+
 /// Finds a safe non-overlapping box inside the QR code for handwritten text.
 fn compute_hand_box(
     art: &ArtQr,
@@ -349,8 +393,8 @@ fn compute_hand_box(
 ) -> Option<(f64, f64, f64, f64)> {
     let n = art.size as f64;
     let len = text.trim().chars().take(20).count().max(3) as f64;
-    let desired_w = (len * 1.45 + 1.8).min(n * 0.56).max(6.5);
-    let desired_h = (desired_w / (len * 0.78)).clamp(2.8, 4.8);
+    let desired_w = (len * 1.35 + 1.4).min(n * 0.54).max(5.5);
+    let desired_h = (desired_w / (len * 0.85)).clamp(2.3, 4.2);
 
     let anchors = [
         (n * 0.50, n * 0.42),
@@ -361,31 +405,24 @@ fn compute_hand_box(
         (n * 0.64, n * 0.40),
     ];
 
-    for &(cx, cy) in &anchors {
-        let bx = (cx - desired_w * 0.5).max(8.2).min(n - desired_w - 8.2);
-        let by = (cy - desired_h * 0.5).max(1.2).min(n - desired_h - 1.2);
-        let cand = (bx, by, desired_w, desired_h);
-        if let Some(cb) = char_box {
-            if boxes_overlap(cand, cb, 0.6) {
-                continue;
+    for scale in [1.0, 0.82, 0.68] {
+        let w = (desired_w * scale).max(4.8);
+        let h = (desired_h * scale).max(2.1);
+        for &(cx, cy) in &anchors {
+            let bx = (cx - w * 0.5).max(8.2).min(n - w - 8.2);
+            let by = (cy - h * 0.5).max(1.2).min(n - h - 1.2);
+            let cand = (bx, by, w, h);
+            if let Some(cb) = char_box {
+                if boxes_overlap(cand, cb, 0.5) {
+                    continue;
+                }
+            }
+            if !box_hits_function_mask(art, bx, by, w, h) && fits_ec_budget(art, char_box, Some(cand)) {
+                return Some(cand);
             }
         }
-        if !box_hits_function_mask(art, bx, by, desired_w, desired_h) {
-            return Some(cand);
-        }
     }
-
-    // Fallback: upper-center narrow pill that fits between top finders
-    let w = (n - 17.5).min(desired_w).max(5.5);
-    let h = 3.1_f64.min(desired_h);
-    let bx = (n - w) * 0.5;
-    let by = (n * 0.34).max(8.2);
-    let cand = (bx, by, w, h);
-    if char_box.map_or(true, |cb| !boxes_overlap(cand, cb, 0.4)) {
-        Some(cand)
-    } else {
-        None
-    }
+    None
 }
 
 fn box_hits_function_mask(art: &ArtQr, bx: f64, by: f64, bw: f64, bh: f64) -> bool {
@@ -442,7 +479,7 @@ fn compute_char_box(art: &ArtQr, opts: &RenderOptions) -> Option<(f64, f64, f64,
             let mid = (lo + hi) * 0.5;
             let x = (cx - mid * 0.5).max(0.5).min(n - mid - 0.5);
             let y = (bottom_y - mid).max(8.2).min(n - mid - 0.4);
-            if !box_hits_function_mask(art, x, y, mid, mid) {
+            if !box_hits_function_mask(art, x, y, mid, mid) && fits_ec_budget(art, Some((x, y, mid, mid)), None) {
                 fit = mid;
                 lo = mid;
             } else {
@@ -473,6 +510,19 @@ pub fn render_art_qr_svg(
     let quiet = 4usize;
     let total = (n + quiet * 2) as f64;
     let caption = opts.hand_text.as_deref().map(str::trim).filter(|s| !s.is_empty());
+    // When both character and hand_text are requested on a short QR, reserve ~45% EC budget for character
+    let has_both = opts.character_data_uri.is_some() && caption.is_some();
+    let mut char_opts = opts.clone();
+    if has_both && n <= 33 && char_opts.char_size > 80.0 {
+        char_opts.char_size = 76.0;
+    }
+    let char_box = if char_opts.character_data_uri.is_some() {
+        compute_char_box(&art, &char_opts)
+    } else {
+        None
+    };
+    let hand_box = caption.and_then(|t| compute_hand_box(&art, t, char_box));
+
     let px_w = opts.size.clamp(200, 2048);
 
     let ink = sanitize_hex(&opts.ink, "#1b1920");
@@ -490,12 +540,6 @@ pub fn render_art_qr_svg(
 
     let classic = opts.style == RenderModuleStyle::Classic;
     let q = quiet as f64;
-    let char_box = if opts.character_data_uri.is_some() {
-        compute_char_box(&art, opts)
-    } else {
-        None
-    };
-    let hand_box = caption.and_then(|t| compute_hand_box(&art, t, char_box));
 
     // 3 Finder patterns
     draw_finder_svg(&mut out, q, q, &ink, &paper, classic);
